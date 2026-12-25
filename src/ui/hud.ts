@@ -320,9 +320,9 @@ export class HUD {
     c.moveTo(cx + 80, cy + 20);
     c.lineTo(cx + 216, cy + 20);
     c.stroke();
-    const status = tel.launchActive ? t('hud.launch') : tel.nitroActive ? t('hud.nos') : tel.limiterActive || tel.limiterFlash > 0.3 ? t('hud.cutoff') : '';
+    const status = tel.launchActive ? t('hud.launch') : tel.nitroActive ? t('hud.nos') : tel.antiLagActive ? t('hud.antilag') : tel.limiterActive || tel.limiterFlash > 0.3 ? t('hud.cutoff') : '';
     if (status) {
-      c.fillStyle = tel.launchActive ? '#ffd15c' : tel.nitroActive ? '#72dcff' : '#ff4a3a';
+      c.fillStyle = tel.launchActive ? '#ffd15c' : tel.nitroActive ? '#72dcff' : tel.antiLagActive ? '#ffb347' : '#ff4a3a';
       c.shadowColor = c.fillStyle;
       c.shadowBlur = 14;
       c.font = `700 15px ${getLang() === 'fa' ? 'Vazirmatn' : '"Barlow Condensed"'}, sans-serif`;

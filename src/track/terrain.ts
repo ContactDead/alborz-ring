@@ -175,7 +175,7 @@ export function buildTerrain(track: Track): TerrainBuild {
     bumpScale: 0.25,
     envMapIntensity: 0.3,
   });
-  const latCols = [6.38, 7.3, 8.4, 10.2, 13.0, 17.5, 24.0, 34.0, 48.0];
+  const latCols = [ROAD_HALF + 0.18, BARRIER_OFFSET - 0.25, BARRIER_OFFSET + 0.85, BARRIER_OFFSET + 2.6, 16.0, 20.5, 27.0, 37.0, 51.0];
   const stride = 4;
   const count = track.count;
   const rings = Math.floor(count / stride);
@@ -194,12 +194,12 @@ export function buildTerrain(track: Track): TerrainBuild {
         const x = s.pos.x + s.right.x * lat;
         const z = s.pos.z + s.right.z * lat;
         let y: number;
-        if (d < 7.4) {
-          y = s.pos.y + 0.01 - ((d - 6.38) / 1.02) * 0.08;
+        if (d < BARRIER_OFFSET) {
+          y = s.pos.y + 0.01 - ((d - (ROAD_HALF + 0.18)) / (BARRIER_OFFSET - 0.25 - ROAD_HALF - 0.18)) * 0.08;
         } else {
-          const t = smooth(THREE.MathUtils.clamp((d - 7.4) / 28, 0, 1));
+          const t = smooth(THREE.MathUtils.clamp((d - BARRIER_OFFSET) / 28, 0, 1));
           const target = heightAt(x, z);
-          y = THREE.MathUtils.lerp(s.pos.y - 0.07, target, t) - Math.exp(-(d - 7.4) * 0.7) * 0.12;
+          y = THREE.MathUtils.lerp(s.pos.y - 0.07, target, t) - Math.exp(-(d - BARRIER_OFFSET) * 0.7) * 0.12;
         }
         vp.push(x, y, z);
         vuv.push(x * 0.085, z * 0.085);

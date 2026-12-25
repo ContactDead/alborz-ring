@@ -344,12 +344,12 @@ export function buildStructures(track: Track, heightAt: (x: number, z: number) =
 
   // Pit wall
   const pitWall = new THREE.Mesh(new THREE.BoxGeometry(0.35, 1.05, 128), concrete);
-  pitWall.position.copy(ps.pos).addScaledVector(ps.right, 8.9).setY(ps.pos.y + 0.52);
+  pitWall.position.copy(ps.pos).addScaledVector(ps.right, 10.45).setY(ps.pos.y + 0.52);
   pitWall.rotation.y = ps.yaw;
   pitWall.castShadow = true;
   group.add(pitWall);
   const pitWallStripe = new THREE.Mesh(new THREE.BoxGeometry(0.37, 0.16, 128), redMat);
-  pitWallStripe.position.copy(ps.pos).addScaledVector(ps.right, 8.9).setY(ps.pos.y + 0.97);
+  pitWallStripe.position.copy(ps.pos).addScaledVector(ps.right, 10.45).setY(ps.pos.y + 0.97);
   pitWallStripe.rotation.y = ps.yaw;
   group.add(pitWallStripe);
 
@@ -476,7 +476,7 @@ export function buildStructures(track: Track, heightAt: (x: number, z: number) =
     const gate = new THREE.Group();
     gate.position.copy(s.pos);
     gate.rotation.y = s.yaw;
-    const halfW = 9.35;
+    const halfW = BARRIER_OFFSET + 1.85;
     for (const sx of [-1, 1]) {
       const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.44, 7.3, 12), toriiRed);
       pillar.position.set(sx * halfW, 3.65, 0);
@@ -509,8 +509,8 @@ export function buildStructures(track: Track, heightAt: (x: number, z: number) =
   // ---------------------------------------------------------------- Five-storey pagoda on the western hill
   {
     const pagoda = new THREE.Group();
-    const px = -58;
-    const pz = 52;
+    const px = -82;
+    const pz = 62;
     pagoda.position.set(px, heightAt(px, pz) - 0.35, pz);
     pagoda.rotation.y = 0.35;
     const wood = new THREE.MeshStandardMaterial({ color: 0x4a1d17, roughness: 0.62, metalness: 0.08 });

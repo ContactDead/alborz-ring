@@ -7,6 +7,7 @@ export type CameraMode = 'chase' | 'close' | 'hood' | 'cockpit' | 'cinematic';
 
 export interface Settings {
   lang: 'en' | 'fa';
+  car: string;
   timeMinutes: number;
   weather: Weather;
   paint: PaintId;
@@ -17,6 +18,7 @@ export interface Settings {
   esp: boolean;
   autoHeadlights: boolean;
   launchControl: boolean;
+  antiLag: boolean;
   master: number;
   engine: number;
   quality: Quality;
@@ -76,6 +78,7 @@ export interface Telemetry {
   nitro: number;
   nitroActive: boolean;
   launchActive: boolean;
+  antiLagActive: boolean;
   pos: { x: number; y: number; z: number };
   reversing: boolean;
   shiftFlash: number;
@@ -85,6 +88,7 @@ export interface Telemetry {
 
 export const DEFAULT_SETTINGS: Settings = {
   lang: 'en',
+  car: 'supra',
   timeMinutes: 1080,
   weather: 'dry',
   paint: 'rosso',
@@ -95,6 +99,7 @@ export const DEFAULT_SETTINGS: Settings = {
   esp: true,
   autoHeadlights: true,
   launchControl: true,
+  antiLag: true,
   master: 0.8,
   engine: 0.85,
   quality: 'high',
