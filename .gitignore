@@ -1,0 +1,10 @@
+node_modules/
+*.log
+.DS_Store
+
+docs/screenshots/
+alborz-ring-pwa.zip
+
+dist/
+
+.capy-managed.json
