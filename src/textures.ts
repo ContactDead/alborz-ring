@@ -331,12 +331,12 @@ export interface AdSpec {
 }
 
 const ads: AdSpec[] = [
-  { title: 'ALBORZ OIL', sub: 'PURE SYNTHETIC · 0W-40', fa: 'روغن البرز', bg: ['#101316', '#202b31'], accent: '#ff5a24', ink: '#f4f1e8' },
-  { title: 'DAMAVAND', sub: 'TYRES · GRIP THE UNKNOWN', fa: 'لاستیک دماوند', bg: ['#f2efe7', '#d6d2c8'], accent: '#d21d2c', ink: '#15171a' },
-  { title: 'NOVIN', sub: 'RACING FUEL · 102 OCTANE', fa: 'سوخت مسابقه نوین', bg: ['#0d1d3d', '#143a73'], accent: '#ffbf1f', ink: '#f5f7fb' },
-  { title: 'SHAYAN', sub: 'MOTORS · SINCE 1971', fa: 'موتور شایان', bg: ['#17181a', '#2c2f33'], accent: '#e6e6e6', ink: '#f5f5f5' },
-  { title: 'RING COLA', sub: 'ICE COLD · ALTITUDE ZERO', fa: 'کولا رینگ', bg: ['#8b0e18', '#c2212b'], accent: '#fff4e8', ink: '#fff6ea' },
-  { title: 'PARS TELECOM', sub: 'CONNECTED AT 2,900 M', fa: 'مخابرات پارس', bg: ['#0e4037', '#0e6150'], accent: '#f7c948', ink: '#eefaf5' },
+  { title: 'SAKURA OIL', sub: 'PURE SYNTHETIC · 0W-40', fa: 'TOKYO · JAPAN', bg: ['#101316', '#202b31'], accent: '#ff5a7a', ink: '#f4f1e8' },
+  { title: 'FUJI TYRES', sub: 'GRIP THE MOUNTAIN', fa: 'FUJI SPEED · 富士', bg: ['#f2efe7', '#e2d2d6'], accent: '#d21d2c', ink: '#17191d' },
+  { title: 'TOKYO NIGHTS', sub: 'RACING FUEL · 102 OCTANE', fa: 'NEON DISTRICT', bg: ['#10142f', '#2a2461'], accent: '#ff5fd2', ink: '#f5f7fb' },
+  { title: 'DRIFT KINGS', sub: 'STREET LEGENDS · EST. 1998', fa: 'KANTO REGION', bg: ['#17181a', '#2c2f33'], accent: '#ffcf4a', ink: '#f5f5f5' },
+  { title: 'HANAMI COLA', sub: 'ICE COLD · BLOSSOM FIZZ', fa: 'SPRING LIMITED', bg: ['#8b0e2f', '#c22155'], accent: '#fff0f5', ink: '#fff6fa' },
+  { title: 'KANSEI WORKS', sub: 'TUNING & PERFORMANCE', fa: 'OSAKA · JAPAN', bg: ['#0e4037', '#0e6150'], accent: '#f7c948', ink: '#eefaf5' },
 ];
 
 export function createAdTexture(index: number): THREE.CanvasTexture {
@@ -374,8 +374,8 @@ export function createAdTexture(index: number): THREE.CanvasTexture {
   ctx.font = '600 28px "Barlow Condensed", "Arial Narrow", sans-serif';
   ctx.fillStyle = ad.accent;
   ctx.fillText(ad.sub, 46, 172, w - 100);
-  ctx.font = '600 30px Vazirmatn, sans-serif';
-  ctx.direction = 'rtl';
+  ctx.font = '600 28px "Barlow Condensed", sans-serif';
+  ctx.direction = 'ltr';
   ctx.textAlign = 'right';
   ctx.fillStyle = ad.ink;
   ctx.globalAlpha = 0.78;
@@ -434,7 +434,7 @@ export function createSignTexture(kind: 'chevron' | 'brake' | 'speed' | 'start' 
     ctx.font = '700 68px "Barlow Condensed", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('ALBORZ', 128, 92);
+    ctx.fillText('SAKURA', 128, 92);
     ctx.fillStyle = '#ff5a24';
     ctx.font = '700 86px "Barlow Condensed", sans-serif';
     ctx.fillText('RING', 128, 166);
@@ -445,13 +445,13 @@ export function createSignTexture(kind: 'chevron' | 'brake' | 'speed' | 'start' 
     ctx.font = '700 56px "Barlow Condensed", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('ALBORZ', 128, 84);
-    ctx.fillStyle = '#ff5a24';
-    ctx.font = '600 36px Vazirmatn, sans-serif';
-    ctx.fillText('پیست البرز', 128, 146);
+    ctx.fillText('SAKURA', 128, 84);
+    ctx.fillStyle = '#ff5a7a';
+    ctx.font = '600 26px "Barlow Condensed", sans-serif';
+    ctx.fillText('MOUNT FUJI', 128, 146);
     ctx.fillStyle = '#9aa0a6';
     ctx.font = '600 24px "Barlow Condensed", sans-serif';
-    ctx.fillText('MOUNTAIN CIRCUIT', 128, 200);
+    ctx.fillText('SAKURA CIRCUIT', 128, 198);
   } else {
     ctx.fillStyle = '#0d4d86';
     ctx.fillRect(0, 0, 256, 256);
@@ -464,7 +464,8 @@ export function createSignTexture(kind: 'chevron' | 'brake' | 'speed' | 'start' 
     ctx.textBaseline = 'middle';
     ctx.fillText('PADDOCK', 128, 100);
     ctx.font = '600 52px Vazirmatn, sans-serif';
-    ctx.fillText('پیت', 128, 178);
+    ctx.font = '600 42px "Barlow Condensed", sans-serif';
+    ctx.fillText('PIT LANE', 128, 178);
   }
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
@@ -472,7 +473,7 @@ export function createSignTexture(kind: 'chevron' | 'brake' | 'speed' | 'start' 
   return t;
 }
 
-export function createBannerTexture(text = 'ALBORZ CIRCUIT', fa = 'پیست بین‌المللی البرز'): THREE.CanvasTexture {
+export function createBannerTexture(text = 'SAKURA CIRCUIT', fa = 'SAKURA RING · JAPAN'): THREE.CanvasTexture {
   const c = canvas(1024, 128);
   const ctx = c.getContext('2d')!;
   ctx.fillStyle = '#0b0d10';
@@ -486,8 +487,8 @@ export function createBannerTexture(text = 'ALBORZ CIRCUIT', fa = 'پیست بی
   ctx.textAlign = 'left';
   ctx.fillText(text, 46, 66);
   ctx.textAlign = 'right';
-  ctx.font = '600 42px Vazirmatn, sans-serif';
-  ctx.fillStyle = '#ff8b55';
+  ctx.font = '600 42px "Barlow Condensed", sans-serif';
+  ctx.fillStyle = '#ff8fb0';
   ctx.fillText(fa, 980, 68);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
