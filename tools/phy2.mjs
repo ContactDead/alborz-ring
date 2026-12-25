@@ -3,7 +3,7 @@ const browser = await chromium.launch({ executablePath: '/usr/bin/chromium', hea
 const page = await browser.newPage({ viewport: { width: 1000, height: 600 } });
 const errs=[]; page.on('pageerror', e=>errs.push(String(e)));
 await page.addInitScript(() => { localStorage.setItem('alborz.settings.v1', JSON.stringify({quality:'medium', transmission:'auto', tc:true, abs:true, esp:true})); });
-await page.goto('http://127.0.0.1:5185/', { waitUntil:'domcontentloaded' });
+await page.goto('http://127.0.0.1:4186/', { waitUntil:'domcontentloaded' });
 await page.waitForSelector('#menu:not(.hidden)', { timeout: 90000 });
 const result = await page.evaluate(async () => {
   const a = window.__alborz; const g = a.game; a.freeze(true);

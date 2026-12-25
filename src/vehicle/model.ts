@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { PAINTS, type PaintId, type Telemetry } from '../types';
+import { CARS, type CarPreset } from '../cars';
 import { createCarbonTexture, createGlowTexture } from '../textures';
 
 interface HullStation {
@@ -211,7 +212,7 @@ function plateTexture(text = 'SAKURA · 01'): THREE.CanvasTexture {
   return t;
 }
 
-function badgeTexture(): THREE.CanvasTexture {
+function badgeTexture(main = 'SUPRA', sub = 'TURBO'): THREE.CanvasTexture {
   const c = document.createElement('canvas');
   c.width = 512;
   c.height = 96;
@@ -219,11 +220,11 @@ function badgeTexture(): THREE.CanvasTexture {
   ctx.clearRect(0, 0, 512, 96);
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'center';
-  ctx.font = '700 62px "Barlow Condensed", "Arial Narrow", sans-serif';
+  ctx.font = '700 58px "Barlow Condensed", "Arial Narrow", sans-serif';
   ctx.fillStyle = '#f1efe9';
-  ctx.fillText('SUPRA', 160, 50);
-  ctx.fillStyle = '#ff5a24';
-  ctx.fillText('TURBO', 378, 50);
+  ctx.fillText(main, 165, 50);
+  ctx.fillStyle = '#ff5a7a';
+  ctx.fillText(sub, 388, 50);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
@@ -240,6 +241,7 @@ export interface WheelVisual {
 }
 
 export class CarModel {
+  readonly preset: CarPreset;
   readonly root = new THREE.Group();
   readonly body = new THREE.Group();
   readonly interiorGroup = new THREE.Group();
@@ -271,24 +273,27 @@ export class CarModel {
   private glassMesh!: THREE.Mesh;
   private roofMesh!: THREE.Mesh;
   private steeringWheel!: THREE.Group;
+  private cockpitHood!: THREE.Mesh;
   private discMat!: THREE.MeshStandardMaterial;
   private rollVel = 0;
   private pitchVel = 0;
   private heaveVel = 0;
   damage = 0;
 
-  constructor() {
-    this.root.name = 'SUPRA TURBO';
+  constructor(preset: CarPreset = CARS[0]) {
+    this.preset = preset;
+    this.root.name = `${preset.name} ${preset.model}`;
     this.root.rotation.order = 'YXZ';
+    this.root.scale.set(preset.bodyScale[0], preset.bodyScale[1], preset.bodyScale[2]);
     this.root.add(this.body);
     this.root.add(this.interiorGroup);
 
     const carbonTex = createCarbonTexture();
     carbonTex.repeat.set(4, 2);
     this.paintMat = new THREE.MeshPhysicalMaterial({
-      color: PAINTS.rosso.hex,
-      metalness: PAINTS.rosso.metalness,
-      roughness: PAINTS.rosso.roughness,
+      color: PAINTS[preset.paint].hex,
+      metalness: PAINTS[preset.paint].metalness,
+      roughness: PAINTS[preset.paint].roughness,
       clearcoat: 1.0,
       clearcoatRoughness: 0.035,
       envMapIntensity: 1.35,
@@ -316,7 +321,7 @@ export class CarModel {
       envMapIntensity: 1.05,
     });
     const rubber = new THREE.MeshStandardMaterial({ color: 0x0c0d0f, roughness: 0.86, metalness: 0.02, envMapIntensity: 0.5 });
-    const rimMat = new THREE.MeshStandardMaterial({ color: 0x8f7248, metalness: 0.94, roughness: 0.26, envMapIntensity: 1.5 });
+    const rimMat = new THREE.MeshStandardMaterial({ color: preset.rimColor, metalness: 0.94, roughness: 0.26, envMapIntensity: 1.5 });
     const rimDark = new THREE.MeshStandardMaterial({ color: 0x17191d, metalness: 0.85, roughness: 0.36, envMapIntensity: 1.0 });
     const chrome = new THREE.MeshStandardMaterial({ color: 0xc8cdd3, metalness: 1.0, roughness: 0.12, envMapIntensity: 1.5 });
     const blackPlastic = new THREE.MeshStandardMaterial({ color: 0x0c0e10, roughness: 0.62, metalness: 0.12 });
@@ -479,27 +484,35 @@ export class CarModel {
     this.body.add(box(1.56, 0.38, 0.055, new THREE.MeshStandardMaterial({ color: 0x0a0b0d, roughness: 0.52, metalness: 0.25 }), 0, 0.49, -2.248));
     const tailHousing = box(1.68, 0.2, 0.08, blackPlastic, 0, 0.75, -2.225);
     this.body.add(tailHousing);
-    // iconic four round Supra tail lamps
+    // tail lamp signature varies by model: quad round lamps or a horizontal LED bar
     const ringMat = new THREE.MeshStandardMaterial({ color: 0x2a0808, emissive: 0xd3140b, emissiveIntensity: 1.1, roughness: 0.28, metalness: 0.35 });
-    for (const x of [-0.57, -0.37, 0.37, 0.57]) {
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.078, 0.018, 10, 28), ringMat);
-      ring.position.set(x, 0.752, -2.272);
-      this.body.add(ring);
-      const lens = new THREE.Mesh(new THREE.CircleGeometry(0.064, 24), this.tailMat);
-      lens.position.set(x, 0.752, -2.276);
-      lens.rotation.y = Math.PI;
-      this.body.add(lens);
-      const cap = new THREE.Mesh(new THREE.CircleGeometry(0.022, 16), new THREE.MeshBasicMaterial({ color: 0xffb08a, toneMapped: false }));
-      cap.position.set(x, 0.752, -2.279);
-      cap.rotation.y = Math.PI;
-      this.body.add(cap);
+    if (preset.tail === 'quad') {
+      for (const x of [-0.57, -0.37, 0.37, 0.57]) {
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.078, 0.018, 10, 28), ringMat);
+        ring.position.set(x, 0.752, -2.272);
+        this.body.add(ring);
+        const lens = new THREE.Mesh(new THREE.CircleGeometry(0.064, 24), this.tailMat);
+        lens.position.set(x, 0.752, -2.276);
+        lens.rotation.y = Math.PI;
+        this.body.add(lens);
+        const cap = new THREE.Mesh(new THREE.CircleGeometry(0.022, 16), new THREE.MeshBasicMaterial({ color: 0xffb08a, toneMapped: false }));
+        cap.position.set(x, 0.752, -2.279);
+        cap.rotation.y = Math.PI;
+        this.body.add(cap);
+      }
+    } else {
+      this.body.add(box(1.46, 0.038, 0.035, this.tailMat, 0, 0.752, -2.272));
+      for (const sx of [-1, 1]) {
+        this.body.add(box(0.3, 0.085, 0.045, this.tailMat, sx * 0.62, 0.752, -2.27));
+        this.body.add(box(0.035, 0.13, 0.045, this.tailMat, sx * 0.8, 0.73, -2.27));
+      }
     }
     for (const sx of [-1, 1]) {
       const rev = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.024, 0.03), this.reverseMat);
       rev.position.set(sx * 0.25, 0.655, -2.278);
       this.body.add(rev);
     }
-    const badgeTex = badgeTexture();
+    const badgeTex = badgeTexture(preset.badge[0], preset.badge[1]);
     const badgeMat = new THREE.MeshStandardMaterial({ map: badgeTex, transparent: true, roughness: 0.4, metalness: 0.35, emissive: 0xffffff, emissiveMap: badgeTex, emissiveIntensity: 0.12 });
     const badge = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.087), badgeMat);
     badge.position.set(0, 0.752, -2.274);
@@ -540,17 +553,36 @@ export class CarModel {
       this.body.add(inner);
     }
 
-    // high hoop rear wing
-    const wing = box(1.86, 0.052, 0.34, this.carbonMat, 0, 1.14, -1.95);
-    wing.rotation.x = 0.12;
-    this.body.add(wing);
-    const wingTop = box(1.7, 0.018, 0.26, this.paintMat, 0, 1.172, -1.968);
-    wingTop.rotation.x = 0.12;
-    this.body.add(wingTop);
-    for (const sx of [-1, 1]) {
-      this.body.add(box(0.026, 0.2, 0.42, this.carbonMat, sx * 0.93, 1.13, -1.95));
-      const strut = tube([[sx * 0.5, 0.845, -1.84], [sx * 0.5, 0.99, -1.88], [sx * 0.5, 1.15, -1.95]], 0.026, this.carbonMat);
-      this.body.add(strut);
+    // model-specific rear wing
+    if (preset.wing === 'hoop') {
+      const wing = box(1.86, 0.052, 0.34, this.carbonMat, 0, 1.14, -1.95);
+      wing.rotation.x = 0.12;
+      this.body.add(wing);
+      const wingTop = box(1.7, 0.018, 0.26, this.paintMat, 0, 1.172, -1.968);
+      wingTop.rotation.x = 0.12;
+      this.body.add(wingTop);
+      for (const sx of [-1, 1]) {
+        this.body.add(box(0.026, 0.2, 0.42, this.carbonMat, sx * 0.93, 1.13, -1.95));
+        const strut = tube([[sx * 0.5, 0.845, -1.84], [sx * 0.5, 0.99, -1.88], [sx * 0.5, 1.15, -1.95]], 0.026, this.carbonMat);
+        this.body.add(strut);
+      }
+    } else if (preset.wing === 'touring') {
+      const wing = box(1.74, 0.06, 0.3, this.carbonMat, 0, 1.15, -1.95);
+      wing.rotation.x = 0.08;
+      this.body.add(wing);
+      for (const sx of [-1, 1]) {
+        this.body.add(box(0.026, 0.26, 0.36, this.carbonMat, sx * 0.87, 1.08, -1.95));
+        this.body.add(box(0.1, 0.3, 0.16, this.carbonMat, sx * 0.62, 0.98, -1.92));
+      }
+      this.body.add(box(1.48, 0.03, 0.08, this.paintMat, 0, 0.98, -1.92));
+    } else if (preset.wing === 'swan') {
+      const wing = box(1.7, 0.04, 0.25, this.carbonMat, 0, 1.04, -1.95);
+      wing.rotation.x = 0.1;
+      this.body.add(wing);
+      for (const sx of [-1, 1]) {
+        this.body.add(box(0.022, 0.13, 0.3, this.carbonMat, sx * 0.85, 1.035, -1.95));
+        this.body.add(tube([[sx * 0.38, 0.85, -1.7], [sx * 0.42, 0.96, -1.82], [sx * 0.42, 1.05, -1.93]], 0.02, this.carbonMat));
+      }
     }
 
     // mirrors
@@ -734,6 +766,13 @@ export class CarModel {
       this.wheels.push({ root: wRoot, steer, spin, side, isFront, baseY: WHEEL_R });
     }
 
+    // hood section shown from inside the cabin so the cockpit view has a real bonnet out front
+    const hoodStations = HULL.filter((st) => st.z >= 0.95);
+    this.cockpitHood = new THREE.Mesh(loftGeometry(hoodStations, 24, false), this.paintMat);
+    this.cockpitHood.visible = false;
+    this.cockpitHood.castShadow = true;
+    this.interiorGroup.add(this.cockpitHood);
+
     // pre-create soft tail glow sprite
     this.tailGlow = new THREE.Sprite(
       new THREE.SpriteMaterial({
@@ -856,5 +895,6 @@ export class CarModel {
     const cockpit = cameraMode === 'cockpit';
     this.body.visible = !cockpit;
     this.interiorGroup.visible = true;
+    this.cockpitHood.visible = cockpit;
   }
 }

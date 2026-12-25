@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { BARRIER_OFFSET, ROAD_HALF, Track, type TrackProjection } from '../track/core';
 import { TIRES, type DriveInput, type Settings, type Telemetry, type WheelTelemetry, type Weather } from '../types';
+import { CARS, type CarPreset } from '../cars';
 
 export interface ImpactEvent {
   strength: number;
@@ -59,6 +60,7 @@ function wrapAngle(a: number): number {
 }
 
 export class VehiclePhysics {
+  car: CarPreset = CARS[0];
   pos = new THREE.Vector3();
   yaw = 0;
   vLong = 0;
@@ -84,6 +86,7 @@ export class VehiclePhysics {
   nitro = 1;
   nitroActive = false;
   launchActive = false;
+  antiLagActive = false;
   private alphaRelax = [0, 0, 0, 0];
   engineLoad = 0;
   damage = 0;
@@ -120,6 +123,13 @@ export class VehiclePhysics {
         rotation: 0,
       });
     }
+  }
+
+  setCar(preset: CarPreset): void {
+    this.car = preset;
+    if (this.gear > preset.maxGear) this.gear = 1;
+    this.launchActive = false;
+    this.nitroActive = false;
   }
 
   get speed(): number {
@@ -217,8 +227,8 @@ export class VehiclePhysics {
     // Speed-sensitive steering lock: falls with speed and is capped near the available grip envelope
     const absSpeed = Math.abs(this.vLong);
     const tireMuForLock = TIRES[settings.tire].mu * this.wetGrip;
-    const baseLock = 0.55 / (1 + Math.pow(absSpeed / 8.6, 1.9)) + 0.012;
-    const gripLock = (tireMuForLock * G * 1.32 * WHEELBASE) / Math.max(6, absSpeed * absSpeed);
+    const baseLock = this.car.steerBase / (1 + Math.pow(absSpeed / 8.6, 1.9)) + 0.012;
+    const gripLock = (tireMuForLock * G * 1.32 * this.car.wheelbase) / Math.max(6, absSpeed * absSpeed);
     const maxSteer = Math.min(baseLock, Math.max(0.011, gripLock));
     // Input convention: +1 = user's right. Physics yaw is positive toward +X, so negate here.
     const steerTarget = clamp(-input.steer, -1, 1);
@@ -229,7 +239,7 @@ export class VehiclePhysics {
 
     // ---------------------------------------------------------------- gearbox
     if (settings.transmission === 'manual') {
-      if (input.shiftUp && this.shiftTimer <= 0 && this.gear >= 1 && this.gear < 6) this.shiftTo(this.gear + 1);
+      if (input.shiftUp && this.shiftTimer <= 0 && this.gear >= 1 && this.gear < this.car.maxGear) this.shiftTo(this.gear + 1);
       if (input.shiftDown && this.shiftTimer <= 0 && this.gear > 1) this.shiftTo(this.gear - 1);
     }
     // Reverse engagement: release the brake at a standstill, then hold it again briefly
@@ -250,14 +260,14 @@ export class VehiclePhysics {
     const reversing = this.gear < 0;
     const drivePedal = reversing ? this.brake : this.throttle;
     const brakePedal = reversing ? this.throttle : this.brake;
-    const ratio = GEAR_RATIOS[reversing ? 0 : this.gear];
+    const ratio = this.car.gears[reversing ? 0 : this.gear];
 
     // launch control: hold handbrake + throttle at a standstill to build boost on a soft limiter
     const wantLaunch = settings.launchControl && this.gear > 0 && this.handbrake && drivePedal > 0.55 && absSpeed < 1.0;
     this.launchActive = wantLaunch;
 
     // ---------------------------------------------------------------- engine speed
-    const wheelRpm = (absSpeed / WHEEL_R) * Math.abs(ratio) * FINAL_DRIVE * (60 / (Math.PI * 2));
+    const wheelRpm = (absSpeed / WHEEL_R) * Math.abs(ratio) * this.car.finalDrive * (60 / (Math.PI * 2));
     let rpmTarget = wheelRpm;
     if (absSpeed < 5) {
       rpmTarget = Math.max(rpmTarget, 950 + drivePedal * 2900);
@@ -265,13 +275,13 @@ export class VehiclePhysics {
     if (this.gear === 1 && absSpeed < 18) {
       rpmTarget = Math.max(rpmTarget, 950 + drivePedal * 2100);
     }
-    if (wantLaunch) rpmTarget = 5200;
+    if (wantLaunch) rpmTarget = this.car.launchRpm;
     rpmTarget = clamp(rpmTarget, 900, 7750);
     this.rpm += (rpmTarget - this.rpm) * (1 - Math.exp(-dt * (wantLaunch ? 8.5 : 15)));
     this.limiterCut = Math.max(0, this.limiterCut - dt);
     this.limiterActive = false;
     if (wantLaunch) {
-      if (this.rpm >= 5140 && this.limiterCut <= 0) this.limiterCut = 0.055;
+      if (this.rpm >= this.car.launchRpm - 60 && this.limiterCut <= 0) this.limiterCut = 0.055;
     } else if (this.rpm >= 7500 && drivePedal > 0.15 && !reversing) {
       if (this.limiterCut <= 0) {
         this.limiterCut = 0.07;
@@ -282,11 +292,11 @@ export class VehiclePhysics {
 
     // Automatic shifting
     if (settings.transmission === 'auto' && this.gear > 0 && this.shiftTimer <= 0) {
-      if (this.rpm > 7160 && this.gear < 6 && (drivePedal > 0.15 || this.rpm > 7300)) {
+      if (this.rpm > 7160 && this.gear < this.car.maxGear && (drivePedal > 0.15 || this.rpm > 7300)) {
         this.shiftTo(this.gear + 1);
         this.rpm *= 0.68;
       } else if (this.gear > 1) {
-        const lowerRpm = (absSpeed / WHEEL_R) * GEAR_RATIOS[this.gear - 1] * FINAL_DRIVE * (60 / (Math.PI * 2));
+        const lowerRpm = (absSpeed / WHEEL_R) * this.car.gears[this.gear - 1] * this.car.finalDrive * (60 / (Math.PI * 2));
         if (this.rpm < 2300 && lowerRpm < 6700) {
           this.shiftTo(this.gear - 1);
           this.rpm = Math.max(this.rpm, lowerRpm);
@@ -295,16 +305,18 @@ export class VehiclePhysics {
     }
 
     // ---------------------------------------------------------------- engine torque and drive force
-    const tq = torqueCurve(this.rpm);
+    const tq = torqueCurve(this.rpm) * this.car.torqueScale;
     const idleBrake = (1 - drivePedal) * (16 + this.rpm * 0.022);
     // turbo boost builds with load and exhaust energy, then dumps when the throttle closes
     const boostTarget = drivePedal * THREE.MathUtils.smoothstep(this.rpm, 1500, 3900);
-    this.boost += (boostTarget - this.boost) * (1 - Math.exp(-dt * (boostTarget > this.boost ? 5.0 : 9.0)));
+    const antiLagCond = settings.antiLag && !wantLaunch && this.gear > 0 && this.rpm > 4200 && drivePedal < 0.25 && absSpeed > 8;
+    this.antiLagActive = antiLagCond;
+    this.boost += (boostTarget - this.boost) * (1 - Math.exp(-dt * (boostTarget > this.boost ? 5.0 : antiLagCond ? 0.85 : 9.0)));
     let engineTorque = tq * Math.pow(drivePedal, 1.18) * (0.86 + 0.14 * this.boost) - idleBrake;
     if (this.limiterCut > 0) engineTorque = -idleBrake * 1.5;
     if (this.shiftTimer > 0) engineTorque *= 0.12;
     if (this.damage > 0.45) engineTorque *= 1 - (this.damage - 0.45) * 0.55;
-    let axleDrive = (engineTorque * ratio * FINAL_DRIVE * EFFICIENCY) / WHEEL_R;
+    let axleDrive = (engineTorque * ratio * this.car.finalDrive * EFFICIENCY) / WHEEL_R;
     this.engineLoad = drivePedal;
 
     // nitrous oxide injection: a finite bottle of extra torque, refilled only by reset/new session
@@ -334,24 +346,28 @@ export class VehiclePhysics {
     const muBase = tireMu * this.wetGrip * surfaceGrip * this.tireWarm;
 
     // ---------------------------------------------------------------- aero + normal loads
-    const drag = 0.5 * RHO * CDA * this.vLong * Math.abs(this.vLong);
-    const down = 0.5 * RHO * CLA * this.vLong * this.vLong;
-    const W = MASS * G;
-    let fzFrontAxle = W * (B_CG / WHEELBASE) - (MASS * this.aLongSmooth * CG_HEIGHT) / WHEELBASE + down * 0.42;
-    let fzRearAxle = W * (A_CG / WHEELBASE) + (MASS * this.aLongSmooth * CG_HEIGHT) / WHEELBASE + down * 0.58;
+    const drag = 0.5 * RHO * this.car.cda * this.vLong * Math.abs(this.vLong);
+    const down = 0.5 * RHO * this.car.cla * this.vLong * this.vLong;
+    const W = this.car.mass * G;
+    let fzFrontAxle = W * (this.car.bCg / this.car.wheelbase) - (this.car.mass * this.aLongSmooth * this.car.cgHeight) / this.car.wheelbase + down * 0.42;
+    let fzRearAxle = W * (this.car.aCg / this.car.wheelbase) + (this.car.mass * this.aLongSmooth * this.car.cgHeight) / this.car.wheelbase + down * 0.58;
     fzFrontAxle = Math.max(700, fzFrontAxle);
     fzRearAxle = Math.max(800, fzRearAxle);
-    const latTransfer = (MASS * this.aLatSmooth * CG_HEIGHT) / (HALF_TRACK_PHYS * 2);
+    const latTransfer = (this.car.mass * this.aLatSmooth * this.car.cgHeight) / (HALF_TRACK_PHYS * 2);
     const fzF = [fzFrontAxle / 2 + latTransfer * 0.54, fzFrontAxle / 2 - latTransfer * 0.54];
     const fzR = [fzRearAxle / 2 + latTransfer * 0.46, fzRearAxle / 2 - latTransfer * 0.46];
     const fz = [Math.max(180, fzF[0]), Math.max(180, fzF[1]), Math.max(200, fzR[0]), Math.max(200, fzR[1])];
 
     // traction control limits rear axle drive; drift intent relaxes it so the tail can step out
+    const fdShare = clamp(this.car.driveFront, 0, 0.5);
     const rearAvail = fz[2] * muBase + fz[3] * muBase;
+    const frontAvail = fz[0] * muBase + fz[1] * muBase;
+    let driveAvail = rearAvail / (1 - fdShare);
+    if (fdShare > 0.001) driveAvail = Math.min(driveAvail, frontAvail / fdShare);
     const driftIntent = this.handbrake || (drivePedal > 0.62 && Math.abs(this.steerVis) > 0.24 && Math.abs(this.yawRate) > 0.28);
     if (settings.tc && this.gear > 0 && !this.handbrake) {
       const tcCap = driftIntent ? 1.02 : 0.93;
-      if (axleDrive > rearAvail * tcCap) axleDrive = rearAvail * tcCap;
+      if (axleDrive > driveAvail * tcCap) axleDrive = driveAvail * tcCap;
       if (driftIntent && Math.abs(this.steerAngle) > 0.02) {
         // keep a little extra torque flowing during a slide
         axleDrive *= 1.04;
@@ -361,18 +377,18 @@ export class VehiclePhysics {
     if (this.nitroActive) axleDrive *= 1.27;
 
     // brake distribution (front-biased) and ABS
-    const brakeTotal = brakePedal * 20500;
-    let bF = (brakeTotal * 0.64) / 2;
-    let bR = (brakeTotal * 0.36) / 2;
+    const brakeTotal = brakePedal * (this.car.mass * 13.2);
+    let bF = (brakeTotal * this.car.brakeBiasF) / 2;
+    let bR = (brakeTotal * (1 - this.car.brakeBiasF)) / 2;
 
     // Ackermann steering (front wheels)
     let dL = this.steerAngle;
     let dR = this.steerAngle;
     if (Math.abs(this.steerAngle) > 0.002) {
       const sign = Math.sign(this.steerAngle);
-      const rt = WHEELBASE / Math.tan(Math.abs(this.steerAngle));
-      const inner = Math.atan(WHEELBASE / Math.max(0.7, rt - HALF_TRACK_PHYS));
-      const outer = Math.atan(WHEELBASE / (rt + HALF_TRACK_PHYS));
+      const rt = this.car.wheelbase / Math.tan(Math.abs(this.steerAngle));
+      const inner = Math.atan(this.car.wheelbase / Math.max(0.7, rt - HALF_TRACK_PHYS));
+      const outer = Math.atan(this.car.wheelbase / (rt + HALF_TRACK_PHYS));
       // Right turn (positive steer): right wheel is inner
       if (sign > 0) {
         dR = inner;
@@ -391,7 +407,7 @@ export class VehiclePhysics {
     for (let i = 0; i < 4; i++) {
       const front = i < 2;
       const left = i % 2 === 0;
-      const l = front ? A_CG : -B_CG;
+      const l = front ? this.car.aCg : -this.car.bCg;
       const tr = left ? HALF_TRACK_PHYS : -HALF_TRACK_PHYS;
       const delta = front ? (left ? dL : dR) : 0;
       const cd = Math.cos(delta);
@@ -408,7 +424,7 @@ export class VehiclePhysics {
       const loadSens = THREE.MathUtils.clamp(1 - 0.000035 * Math.max(0, fz[i] - 3600), 0.82, 1.04);
       const fzMax = fz[i] * muBase * loadSens;
 
-      const drive_i = front ? 0 : axleDrive * 0.5;
+      const drive_i = front ? axleDrive * fdShare * 0.5 : axleDrive * (1 - fdShare) * 0.5;
       let brake_i = front ? bF : bR;
       if (this.handbrake && !front) brake_i = fzMax * 1.08;
       if (settings.abs && !(this.handbrake && !front)) brake_i = Math.min(brake_i, fzMax * 0.94);
@@ -433,7 +449,7 @@ export class VehiclePhysics {
       w.longSlip = longSlip;
       w.surf = surface;
       w.contact = true;
-      w.travel = clamp((fz[i] - (front ? W * (B_CG / WHEELBASE) : W * (A_CG / WHEELBASE)) / 2) / 52000, -0.038, 0.06);
+      w.travel = clamp((fz[i] - (front ? W * (this.car.bCg / this.car.wheelbase) : W * (this.car.aCg / this.car.wheelbase)) / 2) / 52000, -0.038, 0.06);
       // wheel angular speed for visuals
       const locked = (!front && this.handbrake) || (brakePedal > 0.92 && !settings.abs && Math.abs(vwl) > 3);
       const wheelspin = longSlip > 0.04 && drive_i > Math.abs(FxUsed) - 1 && !front;
@@ -446,13 +462,13 @@ export class VehiclePhysics {
     }
 
     // gravity along the slope: uphill slows, downhill pulls the car forward
-    sumFl -= MASS * G * Math.sin(Math.atan(clamp(s.grade, -0.22, 0.22)));
+    sumFl -= this.car.mass * G * Math.sin(Math.atan(clamp(s.grade, -0.22, 0.22)));
     sumFl -= Math.sign(this.vLong) * drag;
 
     // Stability control yaw damping: eases off while the driver is deliberately sliding
     const slideScale = driftIntent ? 0.36 : 1;
     if (settings.esp && !this.handbrake && speed > 3.5) {
-      const targetYaw = clamp((this.vLong * Math.tan(this.steerAngle)) / WHEELBASE, -2.4, 2.4);
+      const targetYaw = clamp((this.vLong * Math.tan(this.steerAngle)) / this.car.wheelbase, -2.4, 2.4);
       const authority = clamp((speed - 3.5) / 16, 0, 1);
       const correction = ((targetYaw - this.yawRate) * 2300 * authority - this.yawRate * 720 * authority) * slideScale;
       torque += clamp(correction, -4200, 4200);
@@ -461,9 +477,9 @@ export class VehiclePhysics {
     }
 
     // ---------------------------------------------------------------- integrate rigid body
-    const aLong = sumFl / MASS + this.yawRate * this.vLat;
-    const aLat = sumFt / MASS - this.yawRate * this.vLong;
-    const yawAcc = torque / IZZ;
+    const aLong = sumFl / this.car.mass + this.yawRate * this.vLat;
+    const aLat = sumFt / this.car.mass - this.yawRate * this.vLong;
+    const yawAcc = torque / this.car.izz;
 
     this.vLong += aLong * dt;
     this.vLat += aLat * dt;
@@ -594,6 +610,7 @@ export class VehiclePhysics {
       nitro: this.nitro,
       nitroActive: this.nitroActive,
       launchActive: this.launchActive,
+      antiLagActive: this.antiLagActive,
       grade: this.projection?.sample?.grade ?? 0,
     } as Telemetry & { vLat?: number };
   }
