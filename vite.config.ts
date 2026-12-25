@@ -14,9 +14,9 @@ export default defineConfig({
       injectRegister: false,
       includeAssets: ['icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'fonts/*.ttf'],
       manifest: {
-        name: 'ALBORZ RING — Mountain Circuit',
-        short_name: 'ALBORZ RING',
-        description: 'A photorealistic bilingual mountain-circuit driving simulator.',
+        name: 'SAKURA RING — Mount Fuji Circuit',
+        short_name: 'SAKURA RING',
+        description: 'A bilingual mountain-circuit driving simulator beneath Mount Fuji. Drift, launch, and chase blossoms at golden hour.',
         theme_color: '#07090b',
         background_color: '#07090b',
         display: 'standalone',
@@ -42,7 +42,7 @@ export default defineConfig({
           {
             urlPattern: ({ request }) => request.destination === 'document',
             handler: 'NetworkFirst',
-            options: { cacheName: 'alborz-pages', networkTimeoutSeconds: 3 },
+            options: { cacheName: 'sakura-pages', networkTimeoutSeconds: 3 },
           },
         ],
       },

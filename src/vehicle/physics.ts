@@ -81,6 +81,10 @@ export class VehiclePhysics {
   limiterActive = false;
   tireWarm = 0.95;
   boost = 0;
+  nitro = 1;
+  nitroActive = false;
+  launchActive = false;
+  private alphaRelax = [0, 0, 0, 0];
   engineLoad = 0;
   damage = 0;
 
@@ -142,6 +146,10 @@ export class VehiclePhysics {
     this.reverseArmed = true;
     this.tireWarm = 0.95;
     this.boost = 0;
+    this.nitro = 1;
+    this.nitroActive = false;
+    this.launchActive = false;
+    this.alphaRelax = [0, 0, 0, 0];
     this.wrongWay = false;
     this.offTrack = false;
     this.projection = this.track.nearestGlobal(this.pos.x, this.pos.z);
@@ -168,6 +176,9 @@ export class VehiclePhysics {
     this.steerVis = 0;
     this.reverseHold = 0;
     this.reverseArmed = false;
+    this.launchActive = false;
+    this.nitroActive = false;
+    this.alphaRelax = [0, 0, 0, 0];
     this.aLongSmooth = 0;
     this.aLatSmooth = 0;
     this.projection = this.track.nearestGlobal(this.pos.x, this.pos.z);
@@ -241,6 +252,10 @@ export class VehiclePhysics {
     const brakePedal = reversing ? this.throttle : this.brake;
     const ratio = GEAR_RATIOS[reversing ? 0 : this.gear];
 
+    // launch control: hold handbrake + throttle at a standstill to build boost on a soft limiter
+    const wantLaunch = settings.launchControl && this.gear > 0 && this.handbrake && drivePedal > 0.55 && absSpeed < 1.0;
+    this.launchActive = wantLaunch;
+
     // ---------------------------------------------------------------- engine speed
     const wheelRpm = (absSpeed / WHEEL_R) * Math.abs(ratio) * FINAL_DRIVE * (60 / (Math.PI * 2));
     let rpmTarget = wheelRpm;
@@ -250,11 +265,14 @@ export class VehiclePhysics {
     if (this.gear === 1 && absSpeed < 18) {
       rpmTarget = Math.max(rpmTarget, 950 + drivePedal * 2100);
     }
+    if (wantLaunch) rpmTarget = 5200;
     rpmTarget = clamp(rpmTarget, 900, 7750);
-    this.rpm += (rpmTarget - this.rpm) * (1 - Math.exp(-dt * 15));
+    this.rpm += (rpmTarget - this.rpm) * (1 - Math.exp(-dt * (wantLaunch ? 8.5 : 15)));
     this.limiterCut = Math.max(0, this.limiterCut - dt);
     this.limiterActive = false;
-    if (this.rpm >= 7500 && drivePedal > 0.15 && !reversing) {
+    if (wantLaunch) {
+      if (this.rpm >= 5140 && this.limiterCut <= 0) this.limiterCut = 0.055;
+    } else if (this.rpm >= 7500 && drivePedal > 0.15 && !reversing) {
       if (this.limiterCut <= 0) {
         this.limiterCut = 0.07;
         this.limiterFlash = 0.55;
@@ -288,6 +306,12 @@ export class VehiclePhysics {
     if (this.damage > 0.45) engineTorque *= 1 - (this.damage - 0.45) * 0.55;
     let axleDrive = (engineTorque * ratio * FINAL_DRIVE * EFFICIENCY) / WHEEL_R;
     this.engineLoad = drivePedal;
+
+    // nitrous oxide injection: a finite bottle of extra torque, refilled only by reset/new session
+    const nitroRequested = Boolean(input.nitro) && drivePedal > 0.35 && !reversing && this.gear > 0 && absSpeed > 3;
+    this.nitroActive = nitroRequested && this.nitro > 0.005 && !this.handbrake && !wantLaunch;
+    if (this.nitroActive) this.nitro = Math.max(0, this.nitro - dt * 0.22);
+    else if (!nitroRequested) this.nitro = Math.min(1, this.nitro + dt * 0.006);
 
     // ---------------------------------------------------------------- track projection and surface
     const proj = this.track.nearest(this.pos.x, this.pos.z, this.hint, 48);
@@ -334,6 +358,7 @@ export class VehiclePhysics {
       }
     }
     if (this.handbrake) axleDrive *= 0.22;
+    if (this.nitroActive) axleDrive *= 1.27;
 
     // brake distribution (front-biased) and ABS
     const brakeTotal = brakePedal * 20500;
@@ -376,6 +401,10 @@ export class VehiclePhysics {
       const vwl = vl * cd + vt * sd;
       const vwt = -vl * sd + vt * cd;
       const alpha = clamp(Math.atan2(vwt, Math.abs(vwl) + 1.15), -1.35, 1.35);
+      // tyre relaxation length: lateral force builds over ~0.75 m of travel instead of instantly
+      const relax = clamp((Math.abs(vwl) * dt) / 0.75 + 0.035, 0, 1);
+      this.alphaRelax[i] += (alpha - this.alphaRelax[i]) * relax;
+      const alphaEff = this.alphaRelax[i];
       const loadSens = THREE.MathUtils.clamp(1 - 0.000035 * Math.max(0, fz[i] - 3600), 0.82, 1.04);
       const fzMax = fz[i] * muBase * loadSens;
 
@@ -390,7 +419,7 @@ export class VehiclePhysics {
       const longSlip = Math.max(0, Math.abs(FxReq) - Math.abs(FxUsed)) / Math.max(1, fzMax);
       const fxNorm = Math.min(1, Math.abs(FxUsed) / Math.max(1, fzMax));
       const fyMax = fzMax * Math.sqrt(Math.max(0.3, 1 - 0.58 * fxNorm * fxNorm));
-      let FyPure = -fyMax * magic(alpha) * speedFade;
+      let FyPure = -fyMax * magic(alphaEff) * speedFade;
       if (!front && this.handbrake) FyPure *= 0.58;
       const fbL = FxUsed * cd - FyPure * sd;
       const fbT = FxUsed * sd + FyPure * cd;
@@ -562,6 +591,9 @@ export class VehiclePhysics {
       limiter: 7500,
       limiterFlash: this.limiterFlash,
       limiterActive: this.limiterActive,
+      nitro: this.nitro,
+      nitroActive: this.nitroActive,
+      launchActive: this.launchActive,
       grade: this.projection?.sample?.grade ?? 0,
     } as Telemetry & { vLat?: number };
   }

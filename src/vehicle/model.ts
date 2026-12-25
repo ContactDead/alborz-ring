@@ -191,7 +191,7 @@ function discTexture(): THREE.CanvasTexture {
   return t;
 }
 
-function plateTexture(text = 'ALBORZ · 01'): THREE.CanvasTexture {
+function plateTexture(text = 'SAKURA · 01'): THREE.CanvasTexture {
   const c = document.createElement('canvas');
   c.width = 256;
   c.height = 64;
@@ -508,7 +508,7 @@ export class CarModel {
     // rear mesh grille
     for (let i = 0; i < 5; i++) this.body.add(box(1.24, 0.013, 0.03, new THREE.MeshStandardMaterial({ color: 0x1e2126, roughness: 0.4, metalness: 0.6 }), 0, 0.57 - i * 0.036, -2.285));
     // plate
-    const plateMat = new THREE.MeshStandardMaterial({ map: plateTexture('ALBORZ · 01'), roughness: 0.5, metalness: 0.1 });
+    const plateMat = new THREE.MeshStandardMaterial({ map: plateTexture('SAKURA · 01'), roughness: 0.5, metalness: 0.1 });
     const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.105), plateMat);
     plate.position.set(0, 0.49, -2.282);
     plate.rotation.y = Math.PI;
