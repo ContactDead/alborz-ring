@@ -210,6 +210,8 @@ export class Effects {
   private skidLast: { active: boolean; x: number; z: number }[] = [
     { active: false, x: 0, z: 0 },
     { active: false, x: 0, z: 0 },
+    { active: false, x: 0, z: 0 },
+    { active: false, x: 0, z: 0 },
   ];
   private smokeAcc = 0;
   private sprayAcc = 0;
@@ -390,7 +392,7 @@ export class Effects {
 
     const smoking = rearSlip > 0.09 && speed > 2.5 && t.surface !== 'grass';
     const dusty = t.surface === 'grass' && speed > 3;
-    const rate = smoking ? Math.min(52, 7 + rearSlip * 38 + (t.handbrake ? 9 : 0)) : 0;
+    const rate = smoking ? Math.min(60, 8 + rearSlip * 44 + (t.handbrake ? 11 : 0)) : 0;
     this.smokeAcc += rate * dt;
     const baseY = t.pos.y;
     const emitSmoke = () => {
@@ -405,7 +407,7 @@ export class Effects {
           -fx * (1.5 + Math.random() * 1.8) + rx * lat * 0.9 + (Math.random() - 0.5) * 0.8,
           0.55 + Math.random() * 0.8,
           -fz * (1.5 + Math.random() * 1.8) + rz * lat * 0.9 + (Math.random() - 0.5) * 0.8,
-          1.0 + Math.random() * 1.1, 0.3, 1.35 + Math.random() * 0.85, 0.22 * nightDim,
+          1.0 + Math.random() * 1.15, 0.34, 1.5 + Math.random() * 0.95, 0.26 * nightDim,
           g, g, g * 1.03, 2.2, 0.3,
         );
       }
@@ -447,18 +449,20 @@ export class Effects {
     }
 
     // ------------------------------------------------------------ skid marks
-    for (let i = 0; i < 2; i++) {
-      const w = t.wheels[2 + i];
+    for (let i = 0; i < 4; i++) {
+      const w = t.wheels[i];
       const slip = Math.max(Math.abs(w.slipAngle), w.longSlip * 1.3);
-      const locked = t.handbrake && speed > 1.5;
-      const active = (slip > 0.12 || locked) && speed > 1.8 && t.surface !== 'grass';
-      const side = i === 0 ? 1 : -1;
+      const locked = (t.handbrake || t.brake > 0.82) && speed > 1.5;
+      const threshold = i < 2 ? 0.14 : 0.115;
+      const active = (slip > threshold || locked) && speed > 1.8 && t.surface !== 'grass';
+      const side = i % 2 === 0 ? 1 : -1;
       const lat = side * CAR_SPEC.visualHalfTrack;
-      const wx = t.pos.x + fx * CAR_SPEC.rearZ + rx * lat;
-      const wz = t.pos.z + fz * CAR_SPEC.rearZ + rz * lat;
+      const lz = i < 2 ? CAR_SPEC.frontZ : CAR_SPEC.rearZ;
+      const wx = t.pos.x + fx * lz + rx * lat;
+      const wz = t.pos.z + fz * lz + rz * lat;
       const st = this.skidLast[i];
       if (active) {
-        if (st.active) this.addSkid(st.x, st.z, wx, wz, t.pos.y + 0.105);
+        if (st.active) this.addSkid(st.x, st.z, wx, wz, t.pos.y + 0.108);
         st.x = wx;
         st.z = wz;
         st.active = true;

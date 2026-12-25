@@ -79,6 +79,8 @@ export class VehiclePhysics {
   limiterFlash = 0;
   limiterCut = 0;
   limiterActive = false;
+  tireWarm = 0.95;
+  boost = 0;
   engineLoad = 0;
   damage = 0;
 
@@ -138,6 +140,8 @@ export class VehiclePhysics {
     this.aLatSmooth = 0;
     this.reverseHold = 0;
     this.reverseArmed = true;
+    this.tireWarm = 0.95;
+    this.boost = 0;
     this.wrongWay = false;
     this.offTrack = false;
     this.projection = this.track.nearestGlobal(this.pos.x, this.pos.z);
@@ -275,7 +279,10 @@ export class VehiclePhysics {
     // ---------------------------------------------------------------- engine torque and drive force
     const tq = torqueCurve(this.rpm);
     const idleBrake = (1 - drivePedal) * (16 + this.rpm * 0.022);
-    let engineTorque = tq * Math.pow(drivePedal, 1.18) - idleBrake;
+    // turbo boost builds with load and exhaust energy, then dumps when the throttle closes
+    const boostTarget = drivePedal * THREE.MathUtils.smoothstep(this.rpm, 1500, 3900);
+    this.boost += (boostTarget - this.boost) * (1 - Math.exp(-dt * (boostTarget > this.boost ? 5.0 : 9.0)));
+    let engineTorque = tq * Math.pow(drivePedal, 1.18) * (0.86 + 0.14 * this.boost) - idleBrake;
     if (this.limiterCut > 0) engineTorque = -idleBrake * 1.5;
     if (this.shiftTimer > 0) engineTorque *= 0.12;
     if (this.damage > 0.45) engineTorque *= 1 - (this.damage - 0.45) * 0.55;
@@ -296,8 +303,11 @@ export class VehiclePhysics {
     this.lastSurface = surface;
     this.offTrack = absLat > ROAD_HALF - 0.12;
     const surfaceGrip = surface === 'road' ? 1 : surface === 'curb' ? 0.9 : 0.58;
+    // tyre heat: cold rubber is a little slick, then comes up to working temperature
+    const heatRate = 0.0016 + speed * 0.00017 + Math.abs(this.aLatSmooth) * 0.0012 + surfaceGrip * 0.0004;
+    this.tireWarm = Math.min(1.045, this.tireWarm + dt * heatRate * (1.04 - this.tireWarm) * 9);
     const tireMu = TIRES[settings.tire].mu;
-    const muBase = tireMu * this.wetGrip * surfaceGrip;
+    const muBase = tireMu * this.wetGrip * surfaceGrip * this.tireWarm;
 
     // ---------------------------------------------------------------- aero + normal loads
     const drag = 0.5 * RHO * CDA * this.vLong * Math.abs(this.vLong);
@@ -366,7 +376,8 @@ export class VehiclePhysics {
       const vwl = vl * cd + vt * sd;
       const vwt = -vl * sd + vt * cd;
       const alpha = clamp(Math.atan2(vwt, Math.abs(vwl) + 1.15), -1.35, 1.35);
-      const fzMax = fz[i] * muBase;
+      const loadSens = THREE.MathUtils.clamp(1 - 0.000035 * Math.max(0, fz[i] - 3600), 0.82, 1.04);
+      const fzMax = fz[i] * muBase * loadSens;
 
       const drive_i = front ? 0 : axleDrive * 0.5;
       let brake_i = front ? bF : bR;
@@ -405,6 +416,8 @@ export class VehiclePhysics {
       w.slipRatio = longSlip;
     }
 
+    // gravity along the slope: uphill slows, downhill pulls the car forward
+    sumFl -= MASS * G * Math.sin(Math.atan(clamp(s.grade, -0.22, 0.22)));
     sumFl -= Math.sign(this.vLong) * drag;
 
     // Stability control yaw damping: eases off while the driver is deliberately sliding

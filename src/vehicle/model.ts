@@ -271,6 +271,10 @@ export class CarModel {
   private glassMesh!: THREE.Mesh;
   private roofMesh!: THREE.Mesh;
   private steeringWheel!: THREE.Group;
+  private discMat!: THREE.MeshStandardMaterial;
+  private rollVel = 0;
+  private pitchVel = 0;
+  private heaveVel = 0;
   damage = 0;
 
   constructor() {
@@ -621,7 +625,8 @@ export class CarModel {
 
     // ------------------------------------------------------------- Wheels
     const discTex = discTexture();
-    const discMat = new THREE.MeshStandardMaterial({ map: discTex, color: 0xb8bcc2, metalness: 0.82, roughness: 0.34, envMapIntensity: 1.2 });
+    const discMat = new THREE.MeshStandardMaterial({ map: discTex, color: 0xb8bcc2, metalness: 0.82, roughness: 0.34, envMapIntensity: 1.2, emissive: 0xff4a12, emissiveIntensity: 0 });
+    this.discMat = discMat;
     for (let i = 0; i < 4; i++) {
       const isFront = i < 2;
       const left = i % 2 === 0;
@@ -808,14 +813,17 @@ export class CarModel {
     this.root.rotation.y = t.yaw;
     this.root.rotation.x = -THREE.MathUtils.clamp(Math.atan(t.grade ?? 0), -0.24, 0.24);
 
-    // Body motion: roll, pitch, heave driven by real accelerations
-    const targetRoll = THREE.MathUtils.clamp(-t.lateralG * 0.0125 - t.yawRate * 0.011, -0.06, 0.06);
-    const targetPitch = THREE.MathUtils.clamp(-t.longitudinalG * 0.012, -0.05, 0.055);
-    const k = 1 - Math.exp(-dt * 8);
-    this.roll += (targetRoll - this.roll) * k;
-    this.pitch += (targetPitch - this.pitch) * k;
+    // Body motion: spring-damper roll, pitch and heave driven by real accelerations
+    const targetRoll = THREE.MathUtils.clamp(-t.lateralG * 0.0137 - t.yawRate * 0.011, -0.068, 0.068);
+    const targetPitch = THREE.MathUtils.clamp(-t.longitudinalG * 0.0128 - (t.brake > 0.45 ? 0.0045 : 0), -0.06, 0.064);
+    const h = Math.min(dt, 1 / 45);
+    this.rollVel += ((targetRoll - this.roll) * 150 - this.rollVel * 16) * h;
+    this.roll = THREE.MathUtils.clamp(this.roll + this.rollVel * h, -0.085, 0.085);
+    this.pitchVel += ((targetPitch - this.pitch) * 165 - this.pitchVel * 17.5) * h;
+    this.pitch = THREE.MathUtils.clamp(this.pitch + this.pitchVel * h, -0.08, 0.085);
     const targetHeave = THREE.MathUtils.clamp((t.speedMs > 2 ? -Math.abs(t.lateralG) * 0.012 : 0), -0.025, 0);
-    this.heave += (targetHeave - this.heave) * k;
+    this.heaveVel += ((targetHeave - this.heave) * 200 - this.heaveVel * 24) * h;
+    this.heave = THREE.MathUtils.clamp(this.heave + this.heaveVel * h, -0.032, 0.03);
     this.body.rotation.z = this.roll;
     this.body.rotation.x = this.pitch;
     this.body.position.y = this.heave;
@@ -837,6 +845,8 @@ export class CarModel {
 
     // Brake + reverse lights
     this.tailMat.emissiveIntensity = t.brake > 0.05 ? 6.0 : 3.0;
+    const brakeHeat = THREE.MathUtils.clamp(t.brake * Math.min(1, t.speedMs / 32), 0, 1);
+    this.discMat.emissiveIntensity = 0.03 + brakeHeat * 2.3;
     this.reverseMat.emissiveIntensity = t.gear < 0 ? 3.5 : 0.08;
     this.tailGlow.material.opacity = t.brake > 0.05 ? 0.72 : 0.26;
     this.tailGlow.scale.set(t.brake > 0.05 ? 3.0 : 2.5, t.brake > 0.05 ? 1.05 : 0.9, 1);
