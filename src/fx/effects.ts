@@ -191,6 +191,35 @@ function rainTexture(): THREE.CanvasTexture {
   return t;
 }
 
+function petalTexture(): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 64; c.height = 64;
+  const ctx = c.getContext('2d')!;
+  ctx.clearRect(0, 0, 64, 64);
+  const g = ctx.createLinearGradient(10, 8, 54, 58);
+  g.addColorStop(0, '#fff4f8');
+  g.addColorStop(0.45, '#ffd1e2');
+  g.addColorStop(1, '#f58bb4');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.moveTo(32, 6);
+  ctx.bezierCurveTo(52, 8, 60, 30, 40, 46);
+  ctx.bezierCurveTo(36, 50, 34, 54, 32, 58);
+  ctx.bezierCurveTo(30, 54, 28, 50, 24, 46);
+  ctx.bezierCurveTo(4, 30, 12, 8, 32, 6);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(210,80,120,0.35)';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(32, 14);
+  ctx.lineTo(32, 50);
+  ctx.stroke();
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
 export class Effects {
   readonly group = new THREE.Group();
   private smoke: ParticlePool;
@@ -201,6 +230,11 @@ export class Effects {
   private rainPos: Float32Array;
   private rainVel: Float32Array;
   private rainCount = 1400;
+  private petalPoints!: THREE.Points;
+  private petalPos!: Float32Array;
+  private petalMeta!: Float32Array;
+  private petalCount = 300;
+  private age = 0;
   private skidMesh: THREE.Mesh;
   private skidPos: Float32Array;
   private skidGeom: THREE.BufferGeometry;
@@ -270,6 +304,35 @@ export class Effects {
     this.rainPoints.visible = false;
     this.rainPoints.renderOrder = 9;
 
+    // Sakura petals drifting on the wind around the camera
+    this.petalPos = new Float32Array(this.petalCount * 3);
+    this.petalMeta = new Float32Array(this.petalCount * 3);
+    for (let i = 0; i < this.petalCount; i++) {
+      this.petalPos[i * 3] = (Math.random() - 0.5) * 70;
+      this.petalPos[i * 3 + 1] = Math.random() * 22;
+      this.petalPos[i * 3 + 2] = (Math.random() - 0.5) * 70;
+      this.petalMeta[i * 3] = 0.55 + Math.random() * 0.85;
+      this.petalMeta[i * 3 + 1] = Math.random() * Math.PI * 2;
+      this.petalMeta[i * 3 + 2] = 0.6 + Math.random() * 1.2;
+    }
+    const petalGeo = new THREE.BufferGeometry();
+    const petalAttr = new THREE.BufferAttribute(this.petalPos, 3);
+    petalAttr.setUsage(THREE.DynamicDrawUsage);
+    petalGeo.setAttribute('position', petalAttr);
+    const petalMat = new THREE.PointsMaterial({
+      map: petalTexture(),
+      size: 0.24,
+      sizeAttenuation: true,
+      transparent: true,
+      opacity: 0.92,
+      depthWrite: false,
+      color: 0xffc9df,
+      alphaTest: 0.04,
+    });
+    this.petalPoints = new THREE.Points(petalGeo, petalMat);
+    this.petalPoints.frustumCulled = false;
+    this.petalPoints.renderOrder = 6;
+
     // Skid marks
     this.skidPos = new Float32Array(this.skidMax * 4 * 3);
     for (let i = 0; i < this.skidPos.length; i += 3) {
@@ -302,7 +365,7 @@ export class Effects {
     this.skidMesh.frustumCulled = false;
     this.skidMesh.renderOrder = 2;
 
-    this.group.add(this.smoke.points, this.sparks.points, this.spray.points, this.rainPoints, this.skidMesh);
+    this.group.add(this.smoke.points, this.sparks.points, this.spray.points, this.rainPoints, this.petalPoints, this.skidMesh);
     scene.add(this.group);
   }
 
@@ -499,6 +562,53 @@ export class Effects {
         this.rainPos[i * 3 + 1] = camPos.y - 10 + Math.random() * 26;
         this.rainPos[i * 3 + 2] = camPos.z + (Math.random() - 0.5) * 56;
       }
+    }
+
+    // nitrous exhaust flames and overrun pops
+    if (t.nitroActive) {
+      for (const side of [-0.34, 0.34]) {
+        const wx = t.pos.x + fx * -2.36 + rx * side;
+        const wz = t.pos.z + fz * -2.36 + rz * side;
+        this.sparks.spawn(
+          wx, t.pos.y + 0.33, wz,
+          -fx * (4 + Math.random() * 4) + (Math.random() - 0.5) * 0.7, 0.1 + Math.random() * 0.5, -fz * (4 + Math.random() * 4) + (Math.random() - 0.5) * 0.7,
+          0.16 + Math.random() * 0.14, 0.42, 0.12, 0.85,
+          0.32, 0.62, 1.0, 0.8, 0.2,
+        );
+      }
+    } else if (t.gear > 0 && t.throttle < 0.1 && t.rpm > 5200 && Math.random() < 0.09) {
+      const side = Math.random() > 0.5 ? 0.34 : -0.34;
+      this.sparks.spawn(
+        t.pos.x + fx * -2.36 + rx * side, t.pos.y + 0.33, t.pos.z + fz * -2.36 + rz * side,
+        -fx * (2 + Math.random() * 2), 0.25 + Math.random() * 0.4, -fz * (2 + Math.random() * 2),
+        0.2, 0.3, 0.08, 0.9, 1.0, 0.45, 0.12, 0.9, -1.2,
+      );
+    }
+
+    // sakura petals: gentle wind + flutter, wrapped around the camera
+    this.age += dt;
+    {
+      const px = camera.position.x, py = camera.position.y, pz = camera.position.z;
+      for (let i = 0; i < this.petalCount; i++) {
+        const k = i * 3;
+        const fall = this.petalMeta[k];
+        const phase = this.petalMeta[k + 1];
+        const drift = this.petalMeta[k + 2];
+        this.petalPos[k] += (1.25 + Math.sin(this.age * 1.6 + phase) * 0.9) * dt;
+        this.petalPos[k + 1] -= fall * dt * 0.62;
+        this.petalPos[k + 2] += (0.55 + Math.cos(this.age * 1.1 + phase) * 0.7 + drift * 0.25) * dt;
+        if (this.petalPos[k + 1] < py - 5) {
+          this.petalPos[k] = px + (Math.random() - 0.5) * 70;
+          this.petalPos[k + 1] = py + 16 + Math.random() * 8;
+          this.petalPos[k + 2] = pz + (Math.random() - 0.5) * 70;
+        }
+        const dx = this.petalPos[k] - px, dz = this.petalPos[k + 2] - pz;
+        if (dx > 36) this.petalPos[k] = px - 34;
+        else if (dx < -36) this.petalPos[k] = px + 34;
+        if (dz > 36) this.petalPos[k + 2] = pz - 34;
+        else if (dz < -36) this.petalPos[k + 2] = pz + 34;
+      }
+      (this.petalPoints.geometry as THREE.BufferGeometry).attributes.position.needsUpdate = true;
     }
 
     this.smoke.update(dt);

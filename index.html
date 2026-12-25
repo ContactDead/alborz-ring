@@ -4,23 +4,23 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
     <meta name="theme-color" content="#07090b" />
-    <meta name="description" content="ALBORZ RING — a photorealistic mountain-circuit driving simulator. Time attack or free roam the Alborz mountain loop at golden hour." />
+    <meta name="description" content="SAKURA RING — a bilingual mountain-circuit driving simulator set beneath Mount Fuji. Drift a custom Supra Turbo through cherry blossoms at golden hour." />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <link rel="icon" type="image/png" href="./icons/icon-192.png" />
     <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
-    <title>ALBORZ RING — Mountain Circuit</title>
+    <title>SAKURA RING — Mount Fuji Circuit</title>
   </head>
   <body>
     <div id="app">
-      <canvas id="scene" aria-label="ALBORZ RING 3D world"></canvas>
+      <canvas id="scene" aria-label="SAKURA RING 3D world"></canvas>
       <div class="screen-fx" aria-hidden="true"></div>
 
       <!-- Loading -->
       <div id="loading" class="loading">
         <div class="loading__inner">
           <div class="brand-mark" aria-hidden="true"><span></span></div>
-          <div class="loading__word">ALBORZ <em>RING</em></div>
+          <div class="loading__word">SAKURA <em>RING</em></div>
           <div class="loading__sub" data-i18n="loading.sub">CARVING THE MOUNTAIN</div>
           <div class="loading__bar"><i id="loading-bar"></i></div>
           <div class="loading__meta"><span id="loading-pct">0%</span><span data-i18n="loading.tip">Use the handbrake to rotate the car into tight hairpins.</span></div>
@@ -33,10 +33,10 @@
           <div class="brand">
             <div class="brand-mark" aria-hidden="true"><span></span></div>
             <div class="brand__text">
-              <strong>ALBORZ</strong><span>RING</span>
+              <strong>SAKURA</strong><span>RING</span>
             </div>
             <div class="brand__divider"></div>
-            <div class="brand__locale" data-i18n="brand.location">ALBORZ MOUNTAINS · IRAN</div>
+            <div class="brand__locale" data-i18n="brand.location">MOUNT FUJI · JAPAN</div>
           </div>
           <div class="topbar__actions">
             <button id="btn-install" class="chip chip--accent hidden" data-i18n="ui.install">Install app</button>
@@ -46,13 +46,13 @@
         </header>
 
         <div class="menu__hero">
-          <div class="hero__eyebrow"><i></i><span data-i18n="menu.eyebrow">SEASON 01 · GOLDEN HOUR</span></div>
+          <div class="hero__eyebrow"><i></i><span data-i18n="menu.eyebrow">SEASON 02 · HANAMI RUN</span></div>
           <h1 class="hero__title">
-            <span class="hero__title-main">ALBORZ</span>
+            <span class="hero__title-main">SAKURA</span>
             <span class="hero__title-outline">RING</span>
           </h1>
-          <p class="hero__fa" lang="fa">پیست کوهستانی البرز</p>
-          <p class="hero__lede" data-i18n="menu.lede">A ribbon of asphalt carved through the Alborz foothills. Chassis loaded, tires warm, sun on the ridge. One perfect lap is all that matters.</p>
+          <p class="hero__fa" lang="fa">پیست کوهستانی ساکورا</p>
+          <p class="hero__lede" data-i18n="menu.lede">A blossom-lined ribbon of asphalt beneath Mount Fuji. Warm tires, a spooling turbo and a mountain road dressed in sakura pink. One perfect lap is all that matters.</p>
           <div class="hero__stats">
             <div><b id="stat-length">3.2</b><span data-i18n="menu.stat.length">KM CIRCUIT</span></div>
             <div><b id="stat-turns">17</b><span data-i18n="menu.stat.turns">TURNS</span></div>
@@ -97,7 +97,7 @@
                 <span class="car-panel__kicker" data-i18n="car.kicker">FEATURED MACHINE</span>
                 <h3>SUPRA <em>TURBO</em></h3>
               </div>
-              <span class="car-panel__badge">S1</span>
+              <span class="car-panel__badge">JDM</span>
             </div>
             <div class="car-panel__specs">
               <div><b>640</b><span data-i18n="car.hp">HP</span></div>
@@ -116,6 +116,7 @@
           <span><kbd>Shift</kbd><kbd>Ctrl</kbd> <span data-i18n="menu.controls.gears">GEARS</span></span>
           <span><kbd>C</kbd> <span data-i18n="menu.controls.camera">CAMERA</span></span>
           <span><kbd>R</kbd> <span data-i18n="menu.controls.reset">RESET CAR</span></span>
+          <span><kbd>N</kbd> <span data-i18n="hud.nos">NOS</span></span>
         </footer>
       </section>
 
@@ -148,6 +149,7 @@
 
         <div id="hud-warning" class="hud-warning"></div>
         <div id="hud-message" class="hud-message"><b></b><span></span></div>
+        <div id="drift-meter" class="drift-meter"><span data-i18n="hud.drift">DRIFT</span><b id="drift-score">0</b><i id="drift-mult">×1.0</i></div>
 
         <div class="hud__bottom">
           <div class="hud-telemetry">
@@ -158,6 +160,10 @@
             <div class="tele-row">
               <span class="hud-label" data-i18n="hud.brake">BRAKE</span>
               <div class="tele-bar tele-bar--red"><i id="bar-brake"></i></div>
+            </div>
+            <div class="tele-row tele-row--nos">
+              <span class="hud-label" data-i18n="hud.nos">NOS</span>
+              <div class="tele-bar tele-bar--nos"><i id="bar-nitro"></i></div>
             </div>
             <div class="tele-row tele-row--mini">
               <div><span class="hud-label" data-i18n="hud.steer">STEER</span><div class="tele-steer"><i id="steer-dot"></i></div></div>
@@ -183,6 +189,7 @@
           <span><kbd>Space</kbd> <span data-i18n="menu.controls.handbrake">HANDBRAKE</span></span>
           <span><kbd>C</kbd> <span data-i18n="menu.controls.camera">CAMERA</span></span>
           <span><kbd>R</kbd> <span data-i18n="menu.controls.reset">RESET CAR</span></span>
+          <span><kbd>N</kbd> <span data-i18n="hud.nos">NOS</span></span>
           <span><kbd>Esc</kbd> <span data-i18n="menu.controls.pause">PAUSE</span></span>
         </div>
       </section>
@@ -258,7 +265,8 @@
               <div class="toggle-row"><span><b data-i18n="settings.tc">Traction control</b><small data-i18n="settings.tc.desc">Cuts torque when rear tires spin</small></span><button class="switch" data-toggle="tc"></button></div>
               <div class="toggle-row"><span><b data-i18n="settings.abs">ABS braking</b><small data-i18n="settings.abs.desc">Prevents wheel lock under braking</small></span><button class="switch" data-toggle="abs"></button></div>
               <div class="toggle-row"><span><b data-i18n="settings.esp">Stability control</b><small data-i18n="settings.esp.desc">Gentle yaw correction for clean laps</small></span><button class="switch" data-toggle="esp"></button></div>
-              <div class="toggle-row"><span><b data-i18n="settings.autohead">Auto headlights</b><small data-i18n="settings.autohead.desc">Switch on at dusk</small></span><button class="switch" data-toggle="autohead"></button></div>
+              <div class="toggle-row"><span><b data-i18n="settings.autohead">Auto headlights</b><small data-i18n="settings.autohead.desc">Switch on at dusk</small></span><button class="switch" data-toggle="autoHeadlights"></button></div>
+              <div class="toggle-row"><span><b data-i18n="settings.launch">Launch control</b><small data-i18n="settings.launch.desc">Hold handbrake + throttle at a standstill</small></span><button class="switch" data-toggle="launchControl"></button></div>
             </div>
 
             <div class="set-group">
@@ -289,7 +297,7 @@
           <button class="modal__close" data-close="garage" aria-label="Close">×</button>
           <span class="modal__eyebrow" data-i18n="garage.eyebrow">GARAGE / 01</span>
           <h2>SUPRA <em>MK4 TURBO</em></h2>
-          <p class="garage-desc" data-i18n="garage.desc">Hand-built in the Alborz foothills. A 4.0-litre flat-plane V8 sits behind the front axle, driving the rear wheels through a seven-speed dual-clutch transaxle. Carbon-ceramic brakes, adaptive dampers, and a track-tuned aero package keep 1,420 kilograms planted on the mountain.</p>
+          <p class="garage-desc" data-i18n="garage.desc">A custom Toyota Supra-inspired MK4 Turbo built for the Hanami Run: a 3.0-litre inline-six twin-turbo, six-speed gearbox, high hoop wing, four round tail lamps and bronze wide-body wheels. Launch control, NOS and a chassis tuned for the Fuji switchbacks.</p>
           <div class="garage-stats">
             <div><span data-i18n="garage.power">POWER</span><b>640 <small>hp</small></b><i style="--v:92%"></i></div>
             <div><span data-i18n="garage.torque">TORQUE</span><b>780 <small>Nm</small></b><i style="--v:88%"></i></div>
@@ -324,6 +332,7 @@
           <button data-touch="gas" aria-label="Throttle">GAS</button>
         </div>
         <button class="touch__handbrake" data-touch="handbrake" aria-label="Handbrake">DRIFT</button>
+        <button class="touch__nitro" data-touch="nitro" aria-label="NOS">NOS</button>
         <button class="touch__camera" data-touch="camera" aria-label="Camera">CAM</button>
         <button class="touch__pause" data-touch="pause" aria-label="Pause">II</button>
       </div>

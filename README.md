@@ -1,19 +1,17 @@
-# ALBORZ RING
+# SAKURA RING — Mount Fuji Circuit
 
-A bilingual (English / فارسی) mountain-circuit driving simulator built as an installable, offline-capable Progressive Web App. Everything in the game is generated procedurally at runtime: the circuit, terrain, vegetation, buildings, car, materials, textures, sky, particles and engine audio.
+A bilingual (English / فارسی) mountain-circuit driving simulator set beneath Mount Fuji, built as an installable, offline-capable Progressive Web App. Everything is generated procedurally at runtime: the circuit, terrain, sakura groves, torii gates, pagoda, paper lanterns, car, materials, sky, particles and engine audio.
 
 ## Play
 
-The production build is served at **http://127.0.0.1:4173/** while the workspace preview server is running. The dev server is at **http://127.0.0.1:5173/**.
-
 ```bash
 npm install
-npm run dev        # development server
+npm run dev        # development server on http://127.0.0.1:5173
 npm run build      # production PWA build into dist/
-npm run preview    # serve dist/ at http://127.0.0.1:4173
+npm run preview    # serve dist/ on http://127.0.0.1:4173
 ```
 
-`dist/` is a self-contained static PWA. Serve it over HTTP(S) (not `file://`) so the service worker can register. Use the browser's Install action, or the in-app **Install app** chip, to install it. After the first visit the entire game is precached; reloading with the network disabled still starts the menu.
+`dist/` is a self-contained static PWA. Serve it over HTTP(S) so the service worker can register. Use the browser's Install action or the in-app **Install app** chip. After the first visit the whole game is precached and runs offline. The game is designed for landscape phones as well as desktop.
 
 ## Controls
 
@@ -21,8 +19,10 @@ npm run preview    # serve dist/ at http://127.0.0.1:4173
 | --- | --- | --- | --- |
 | Throttle | W / ↑ | RT | GAS |
 | Brake / reverse | S / ↓ | LT | BRAKE |
-| Steer | A D / ← → | Left stick | ‹ › |
-| Handbrake | Space | A | — |
+| Steer | A D / ← → (D = right) | Left stick | ‹ › |
+| Handbrake / drift | Space | A | DRIFT |
+| Launch control | hold Space + W at a standstill | A + RT | DRIFT + GAS |
+| NOS | N (or F) | — | NOS |
 | Shift up / down (manual mode) | Shift / Ctrl, or E / Q | RB / LB | — |
 | Camera (chase, close, hood, cockpit, cinematic) | C | Y | CAM |
 | Reset car to the racing line | R | — | — |
@@ -33,24 +33,19 @@ Reverse is engaged by releasing the brake at a standstill and then holding it ag
 
 ## Sessions
 
-- **Time Attack** — three timed laps with a persistent best-lap record, sector-zone delta against your best, and live HUD telemetry. Best laps are stored locally per mode.
+- **Time Attack** — three timed laps with persistent best-lap records and sector-zone delta against your best.
 - **Free Roam** — no lap limit or results screen.
-- **Night Shift** — Time Attack with the circuit lighting, headlights and street lamps active at 22:30.
+- **Night Shift** — Time Attack at 22:30 with lanterns, headlights, glowing pagoda windows, petals and street lamps.
 
-## Features
+## Feature highlights
 
-- **Circuit / world** — a closed 1.66 km mountain loop with ~37 m of elevation change and clear uphill/downhill sections, 2,100 centreline samples, cambered-ish crown geometry, lane markings, start grid, checkered line, red/white curbs on corners, W-beam guardrails with reflective markers, tyre walls, corner brake/chevron signs, 10 rotating advertising boards, a paddock, garage block, control tower, grandstand, hillside landmark sign, start/finish gantry with five animated start lights, street lamps, utility poles, billboards, grass tufts, rocks, shrubs, three instanced tree species (560 trees), and a procedurally modelled Alborz skyline with a snow-capped hero peak.
-- **Vehicle** — the *SUPRA TURBO*, a custom Toyota Supra-inspired MK4: lofted body-in-white, greenhouse, roof panel and pillars, front splitter, canards, grille, intakes, hood vents, headlights with beam projectors, four round Supra tail lamps, diffuser fins, large twin exhausts, high hoop rear wing, wide arches, bronze multi-spoke wheels, mirrors, door furniture, SUPRA TURBO badges and a full interior (seats, dash, display, centre console, an animated steering wheel with spokes, hub and horn). Each wheel has a lathed tyre, 108 tread blocks, rim barrel, lip, ten spokes, hub, five lug nuts, cross-drilled brake disc and a fixed caliper. Paint, glass, carbon, rubber and interior materials are distinct PBR materials.
-- **Damage** — barrier impacts deform hull vertices locally in body space, raise roughness, reduce engine torque above 45% damage, trigger sparks/dust, camera shake, chassis thump audio and a HUD alert. The effect is visible in the shape of the bodywork and is reset by restarting or pressing R.
-- **Dynamics** — a 120 Hz fixed-step four-wheel model: 1,560 kg, 47:53 static balance, 2.55 m wheelbase, load-sensitive Pacejka-style slip curves, combined-slip friction limiting, Ackermann steering geometry, speed- and grip-limited steering lock, longitudinal/lateral weight transfer from filtered accelerations, aero drag/downforce, a 2JZ-style torque curve, six-speed gearbox ratios with automatic or paddle shifting, reverse logic, engine braking, traction control, ABS, stability yaw damping that eases off during deliberate slides, a bouncing rev limiter/cut-off, per-wheel suspension travel, stronger handbrake breakaway for drifting, spring-damper body roll/pitch/heave, gravity along the slope (uphill slows, downhill pulls), tyre warm-up from cold rubber to working temperature, load-sensitive grip, turbo boost spool lag, slope-following body pitch, and wet/curb/grass grip changes. Steering input is screen-aligned: D / right goes right.
-- **Lighting** — a physically based HDR pipeline with ACES tone mapping, PCF soft shadows, PMREM environment reflections generated from the live procedural sky, a directional sun, hemisphere ambient, camera-opposed fill, real-time shadow frustum following the car, six pooled point lights tracking the nearest lamp heads, additive lamp ground pools/halos and car headlight spots. Time of day is continuous; weather can be Dry, Wet or Storm with rain streaks, reduced grip, changing fog and lightning flashes.
-- **Post-processing** — HalfFloat multisampled render targets, selective UnrealBloom, output tone mapping and a custom grade pass with filmic contrast, split toning, saturation, vignette, soft highlight haze, film grain, speed-based radial blur and chromatic aberration.
-- **Brakes & tyres** — brake discs glow orange with heat under hard high-speed braking, skid marks are laid by all four tyres when they slide or lock, and handbrake slides emit a denser tyre-smoke plume.
-- **Particles** — GPU point-sprite smoke and dust with growth and drag, collision sparks, wet spray, skid marks and rain streaks.
-- **Audio** — fully synthesised Web Audio engine: inline-six firing-order engine layer, high-RPM harmonic layer, intake noise, turbo spool whine, blow-off valve on lift-off, limiter stutter, speed-dependent road/curb/grass noise, wind, tyre squeal from slip, rain, ambient bed with procedural bird calls, exhaust crackles, convolution reverb, collision thumps/crunches, UI ticks, master compressor and volume/mute controls.
-- **Interface** — English and Persian (فارسی) with a live toggle, full RTL layout mirroring, translated menus, HUD, garage, pause/results and settings. Responsive from phone portrait to desktop; phone landscape gets a compact fit-to-screen menu and a centred speedometer between the touch controls. Touch controls cover steering, throttle, brake, DRIFT handbrake, camera and pause; coarse-pointer devices default to the lighter graphics preset. Four cameras plus a dedicated cockpit mode with a stylised cabin frame, rear-view mirror and steering-wheel animation.
-- **PWA** — web manifest, maskable icons, generated Workbox service worker, precache of every built asset, install prompt handling and an offline-verified reload path.
-- **Memory** — reduced geometry/texture pressure: 160-segment terrain, 560 instanced trees, tighter DPR caps (1 / 1.25 / 1.6), 1024/1536/3072 shadow maps, 2x–4x MSAA and a single shared badge texture.
+- **Japanese blossom circuit** — a brand-new 1.46 km Fuji foothills loop with 12 marked corners and 35 m of elevation change, 2,100 centreline samples, lane paint, curbs, grid, guardrails with reflectors, three vermilion torii gates, a five-storey pagoda, lantern-style street lamps, a hillside SAKURA RING landmark, JDM billboards and a separate snow-capped Mount Fuji hero peak.
+- **Sakura atmosphere** — ~290 pink cherry trees line the circuit, 300 drifting petals wrap around the camera, and a red-orange sunset sky, volumetric-ish bloom, fog and PMREM reflections finish the scene.
+- **SUPRA TURBO** — a custom Toyota Supra-inspired MK4: lofted bodywork, clearcoat paint, glass cabin, wide arches, 10-spoke bronze wheels, cross-drilled brake discs with fixed red calipers, four round tail lamps, high hoop wing, twin exhausts, a detailed interior with an animated steering wheel, and local vertex deformation on impact.
+- **Physics** — 120 Hz fixed-step four-wheel model. 1,560 kg, 47:53 balance, 2.55 m wheelbase, Pacejka-style lateral curves with a 0.75 m tyre relaxation length, combined-slip friction limiting, load-sensitive grip, cold-to-warm tyre temperature, longitudinal/lateral weight transfer, aero drag and downforce, slope gravity, Ackermann steering, speed- and grip-limited lock, six-speed auto/manual gearbox, turbo boost spool, engine braking, traction control, ABS, drift-aware stability control, a bouncing rev limiter, handbrake lock, spring-damper body roll/pitch/heave, and slope-following body pitch.
+- **Special features** — launch control (hold handbrake + throttle at rest to build boost at 5,200 rpm), a finite NOS bottle with blue exhaust flames and HUD gauge, a drift score/combo meter, glowing brake discs, four-wheel skid marks, tyre smoke, wet spray, rain, lightning and wet-road reflections.
+- **Audio** — inline-six firing-order engine layer, high-RPM harmonics, intake, turbo spool, blow-off valve, limiter stutter, NOS/backfire details, speed-dependent road/curb/grass noise, wind, tyre squeal, rain, birds, convolution reverb, collision thumps and UI ticks.
+- **Bilingual interface** — English and Persian with live toggle, full RTL mirroring, translated menus, HUD, settings, garage, pause/results and dynamic strings; responsive desktop, phone portrait and a dedicated phone-landscape layout with touch controls.
 
 ## Architecture
 
@@ -61,44 +56,35 @@ src/i18n.ts                English/Persian dictionary and RTL handling
 src/types.ts               Settings, telemetry and shared types
 src/style.css              Full UI design system, responsive + RTL rules
 src/textures.ts            Canvas-generated PBR/UI/advert textures
-src/track/core.ts          Circuit control points, arc-length sampling, projection, queries
-src/track/sky.ts           Procedural sky shader, sun/ambient/fill lighting, fog, PMREM
+src/track/core.ts          Circuit control points, arc-length sampling, projection
+src/track/sky.ts           Procedural sky shader, lighting, fog, PMREM environment
 src/track/road.ts          Asphalt ribbon, lines, curbs, W-beam barriers, posts, grid
-src/track/terrain.ts       Heightfield terrain, verges, mountain peaks, instanced vegetation
-src/track/structures.ts    Lamps, gantry, start lights, paddock, grandstand, ads, signs
+src/track/terrain.ts       Heightfield terrain, verges, Mount Fuji, tree species, sakura, rocks
+src/track/structures.ts    Lanterns, gantry, start lights, paddock, grandstand, torii, pagoda, ads, signs
 src/track/world.ts         World orchestration, lamp-light pooling, settings application
-src/vehicle/model.ts       Procedural SUPRA TURBO model, materials, lights, damage, cabin
-src/vehicle/physics.ts     Four-wheel vehicle dynamics, engine/gearbox, barriers, telemetry
-src/fx/effects.ts          Smoke, dust, spray, sparks, rain, skid-mark ring buffer
+src/vehicle/model.ts       Procedural SUPRA TURBO, materials, lights, damage, cabin, chassis dynamics
+src/vehicle/physics.ts     Four-wheel vehicle dynamics, drivetrain, features, barriers, telemetry
+src/fx/effects.ts          Smoke, dust, spray, sparks, rain, petals, nitrous flames, skid marks
 src/fx/postfx.ts           EffectComposer, bloom, output pass, custom grade shader
 src/audio/engine.ts        Web Audio synthesis graph and spatialisation
-src/ui/hud.ts              DOM HUD, canvas speedometer, minimap
-tools/                     Headless Playwright QA harnesses used during development
+src/ui/hud.ts              DOM HUD, canvas speedometer, minimap, drift meter
+tools/                     Headless Playwright QA harnesses
 ```
 
 ## Verification
 
-All checks were run against real Chromium WebGL2 rendering in this workspace.
-
-- `npx tsc --noEmit` — clean.
-- `npm run build` — succeeds; generates `dist/sw.js`, Workbox runtime and a precache of 20 files (~1.6 MB).
-- PWA test — manifest fetches with 200, service worker becomes active and controlling, and a full reload with the browser context set offline still reaches the menu.
-- Logic test — language toggle (`dir=rtl`/`ltr`), wet road roughness change, paint switching, audio context running, 3-lap time attack completing into a results modal, best lap saved to `localStorage`, free-roam lap label, pause/resume, exit-to-menu.
-- Physics test — 0–100 km/h in ≈4.4 s, screen-aligned steering verified (positive input moves the car screen-right), stable low-speed cornering, six-gear auto shifting, rev-limiter bounce at ~7,550 rpm in manual first gear, and handbrake-slide yaw response.
-- Lap test — a low-speed pure-driving autopilot completes a clean (0 damage) lap in 1:52.8 and triggers lap timing/best-lap storage; the test also stresses barrier collisions, damage accumulation and reset behavior.
-- Visual QA — headless captures at 1280×720, 1440×900 and phone portrait cover the English/Persian menu, Supra hero car, in-race chase HUD, cockpit + cabin overlay, wet race, night race, settings, Persian RTL settings, garage and mobile menu.
-
-The provided `tools/shot.mjs` scenario runner is the fastest way to re-render these checks:
-
-```bash
-SCENARIO=menu W=1440 H=900 QUALITY=high NAME=menu node tools/shot.mjs
-SCENARIO=nightrace W=1280 H=720 QUALITY=medium NAME=night node tools/shot.mjs
-```
+- `npx tsc --noEmit` and `npm run build` pass.
+- PWA offline test passes: manifest 200, service worker active and controlling, full reload while offline reaches the menu.
+- Steering test: positive right input moves the car screen-right.
+- Launch control holds 5,200 rpm at rest; release gives a clean launch (31.9 km/h after 1.4 s in the test).
+- NOS test: speed gain rose from 49.6 km/h to 81.1 km/h over the same interval, consuming the bottle; HUD bar updated to 69%.
+- Drift test: handbrake slide produced slip 1.06, an active drift meter and score.
+- Autopilot lap test on the new circuit completes consecutive laps (best 1:42.15) with lap counting and best-lap storage working.
+- 0–100 km/h measured at ≈4.4 s in the headless physics probe.
+- Mobile test at 844×390 with `hasTouch` confirms compact landscape menu, visible touch controls, working GAS/NOS/DRIFT buttons, and a centred speedometer between the steering and pedal controls.
 
 ## Honest scope notes
 
-- Rendering uses Three.js `WebGLRenderer` with custom GLSL (HDR pipeline, sky, particles, post-processing). It does **not** use WebGPU. A WebGPU path via Three's `WebGPURenderer` was deliberately not bolted on because the custom shader/post stack and offline software-rendered verification all depend on WebGL2 and would have doubled the renderer surface.
-- No Blender or downloaded assets were used. The car, scenery and textures are generated in TypeScript and Canvas at runtime, which keeps the PWA small and fully offline, but it also means the geometry is procedural rather than hand-sculpted in Blender.
-- The result targets a high-end arcade-sim look with physically based lighting and materials; it is not a direct asset-level equal of Gran Turismo 7 or Assetto Corsa Competizione. The physics model is a real four-wheel dynamic model with Pacejka-style tyres, load transfer and drivetrain, but without a rigid-body solver, tyre thermal model, or laser-scanned geometry.
-- Audio was verified to initialise and run without errors, but was not auditioned through physical speakers in this automated environment.
-- The FPS in headless SwiftShader is not representative of GPU performance; desktop browsers with hardware acceleration are the intended target.
+- Rendering uses Three.js `WebGLRenderer` with custom GLSL, not WebGPU. No Blender or downloaded assets were used; models, textures and audio are generated procedurally in TypeScript/Canvas.
+- This targets a polished arcade-sim look and feel; the car and scenery are stylised rather than GT7/ACC asset-quality scans. Audio was verified to initialise and run without errors, but not auditioned through physical speakers in this automated environment.
+- Cloudflare Workers is not used; the project is plain static PWA output.
