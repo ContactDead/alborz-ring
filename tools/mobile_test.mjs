@@ -1,0 +1,32 @@
+import { chromium } from 'playwright-core';
+const browser = await chromium.launch({ executablePath: '/usr/bin/chromium', headless: true, args: ['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--disable-gpu-sandbox','--disable-dev-shm-usage','--autoplay-policy=no-user-gesture-required'] });
+const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
+const page = await ctx.newPage();
+const errs=[]; page.on('pageerror', e=>errs.push(String(e))); page.on('console', m=>{ if(m.type()==='error') errs.push(m.text()); });
+await page.addInitScript(() => { localStorage.setItem('alborz.settings.v1', JSON.stringify({quality:'medium'})); });
+await page.goto('http://127.0.0.1:4180/', { waitUntil:'domcontentloaded' });
+await page.waitForSelector('#menu:not(.hidden)', { timeout: 90000 });
+await page.addStyleTag({ content: '*,*::before,*::after{animation:none !important;transition:none !important;}' });
+await page.evaluate(() => { window.__alborz.freeze(true); window.__alborz.renderOnce(); });
+await page.waitForTimeout(300);
+await page.screenshot({ path: '/home/dead/.capy/work/shots/mobile_land_menu.png' });
+const menu = await page.evaluate(() => ({ scrollH: document.querySelector('.menu').scrollHeight, clientH: document.querySelector('.menu').clientHeight, start: document.getElementById('btn-start').getBoundingClientRect().toJSON() }));
+const race = await page.evaluate(async () => {
+  const a = window.__alborz; const g = a.game;
+  document.getElementById('btn-start').click();
+  g['countdownElapsed']=3.95; g.lastTime=0; g.debugNoRender=true; g.tick(1/60,g.elapsed);
+  a.simulate(2.7, { throttle: 1 }, true);
+  g.debugFreeze = true;
+  // verify touch handbrake/buttons wiring
+  const gasBtn = document.querySelector('#touch [data-touch=gas]');
+  const hbBtn = document.querySelector('#touch [data-touch=handbrake]');
+  const pd = new PointerEvent('pointerdown', {bubbles:true}); gasBtn.dispatchEvent(pd);
+  const gasState = g['touchState'].gas;
+  const pu = new PointerEvent('pointerup', {bubbles:true}); gasBtn.dispatchEvent(pu);
+  hbBtn.dispatchEvent(new PointerEvent('pointerdown', {bubbles:true})); const hbState = g['touchState'].handbrake; hbBtn.dispatchEvent(new PointerEvent('pointerup', {bubbles:true}));
+  return { state:g.state, isTouch:g['isTouch'], touchHidden: document.getElementById('touch').classList.contains('hidden'), gasState, hbState, speed: Math.round(g.lastTelemetry.speedKmh), speedoRect: document.querySelector('.speedo').getBoundingClientRect().toJSON() };
+});
+await page.waitForTimeout(300);
+await page.screenshot({ path: '/home/dead/.capy/work/shots/mobile_land_race.png' });
+console.log(JSON.stringify({menu, race, errs: errs.slice(0,6)}, null, 1));
+await browser.close();
