@@ -73,6 +73,9 @@ class Game {
   private prevProgress = 0;
   private zoneCount = 24;
   private progress = 0;
+  private driftScore = 0;
+  private driftCombo = 0;
+  private driftHot = false;
   private finishTimer = 0;
   private pausedForSettings = false;
   private settingsFromPause = false;
@@ -82,7 +85,7 @@ class Game {
   private shiftUpQueued = false;
   private shiftDownQueued = false;
   autoInput: DriveInput | null = null;
-  private touchState = { left: false, right: false, gas: false, brake: false, handbrake: false };
+  private touchState = { left: false, right: false, gas: false, brake: false, handbrake: false, nitro: false };
   private padPrevButtons: boolean[] = [];
   private isTouch = false;
 
@@ -315,7 +318,7 @@ class Game {
     });
     $$('.switch').forEach((sw) => {
       sw.addEventListener('click', () => {
-        const key = sw.dataset.toggle as 'tc' | 'abs' | 'esp' | 'autoHeadlights';
+        const key = sw.dataset.toggle as 'tc' | 'abs' | 'esp' | 'autoHeadlights' | 'launchControl';
         (this.settings as any)[key] = !(this.settings as any)[key];
         this.applySettings(true);
         this.audio.uiTick('click');
@@ -530,6 +533,10 @@ class Game {
     this.prevProgress = 0;
     this.progress = 0;
     this.finishTimer = 0;
+    this.driftScore = 0;
+    this.driftCombo = 0;
+    this.driftHot = false;
+    this.hud.setDrift(0, 0, false);
     this.countdownElapsed = 0;
     this.countdownLastNum = '';
     this.goLightsTimer = 0;
@@ -717,6 +724,7 @@ class Game {
       brake,
       steer,
       handbrake,
+      nitro: this.pressed('KeyN', 'KeyF') || this.touchState.nitro,
       shiftUp: this.shiftUpQueued || padShiftUp,
       shiftDown: this.shiftDownQueued || padShiftDown,
     };
@@ -726,7 +734,7 @@ class Game {
   }
 
   private zeroInput(): DriveInput {
-    return { throttle: 0, brake: 0, steer: 0, handbrake: true, shiftUp: false, shiftDown: false };
+    return { throttle: 0, brake: 0, steer: 0, handbrake: true, nitro: false, shiftUp: false, shiftDown: false };
   }
 
   // ---------------------------------------------------------------- race timing
@@ -1059,6 +1067,15 @@ class Game {
 
     if (this.state === 'racing') {
       this.updateRace(dt);
+      // style / drift scoring
+      this.driftHot = tel.speedMs > 8.5 && tel.slip > 0.27 && !tel.offTrack && !tel.launchActive && tel.surface === 'road';
+      if (this.driftHot) {
+        this.driftCombo = Math.min(14, this.driftCombo + dt);
+        this.driftScore += tel.slip * tel.speedMs * dt * 19 * (1 + this.driftCombo * 0.12);
+      } else {
+        this.driftCombo = Math.max(0, this.driftCombo - dt * 2.2);
+      }
+      this.hud.setDrift(this.driftScore, this.driftCombo, this.driftHot);
       // warnings
       if (tel.wrongWay) this.hud.warning(t('hud.wrongWay'));
       else if (tel.offTrack || tel.surface !== 'road') {
@@ -1253,11 +1270,11 @@ async function boot(): Promise<void> {
 }
 
 boot().catch((err) => {
-  console.error('ALBORZ boot failure', err);
+  console.error('SAKURA RING boot failure', err);
   const el = document.getElementById('loading');
   if (el) {
     el.innerHTML = `<div style="max-width:560px;padding:24px;text-align:center;font-family:sans-serif;color:#eee">
-      <h2 style="font-family:'Barlow Condensed',sans-serif;letter-spacing:.08em">ALBORZ RING COULD NOT START</h2>
+      <h2 style="font-family:'Barlow Condensed',sans-serif;letter-spacing:.08em">SAKURA RING COULD NOT START</h2>
       <p style="opacity:.7;font-size:14px">${String(err?.message ?? err)}</p>
       <p style="opacity:.5;font-size:12px">WebGL 2 is required. Try a recent Chrome, Edge, Firefox, or Safari with hardware acceleration enabled.</p>
     </div>`;
