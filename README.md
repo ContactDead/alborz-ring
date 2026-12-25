@@ -39,13 +39,14 @@ Reverse is engaged by releasing the brake at a standstill and then holding it ag
 
 ## Feature highlights
 
-- **Japanese blossom circuit** — a brand-new 1.46 km Fuji foothills loop with 12 marked corners and 35 m of elevation change, 2,100 centreline samples, lane paint, curbs, grid, guardrails with reflectors, three vermilion torii gates, a five-storey pagoda, lantern-style street lamps, a hillside SAKURA RING landmark, JDM billboards and a separate snow-capped Mount Fuji hero peak.
+- **Japanese blossom circuit** — a wide 1.87 km Fuji foothills loop with ~43 m of elevation change and a 16 m asphalt ribbon, 2,100 centreline samples, lane paint, curbs, grid, guardrails with reflectors, three vermilion torii gates, a five-storey pagoda, lantern-style street lamps, a hillside SAKURA RING landmark, JDM billboards and a separate snow-capped Mount Fuji hero peak.
 - **Sakura atmosphere** — ~290 pink cherry trees line the circuit, 300 drifting petals wrap around the camera, and a red-orange sunset sky, volumetric-ish bloom, fog and PMREM reflections finish the scene.
-- **SUPRA TURBO** — a custom Toyota Supra-inspired MK4: lofted bodywork, clearcoat paint, glass cabin, wide arches, 10-spoke bronze wheels, cross-drilled brake discs with fixed red calipers, four round tail lamps, high hoop wing, twin exhausts, a detailed interior with an animated steering wheel, and local vertex deformation on impact.
-- **Physics** — 120 Hz fixed-step four-wheel model. 1,560 kg, 47:53 balance, 2.55 m wheelbase, Pacejka-style lateral curves with a 0.75 m tyre relaxation length, combined-slip friction limiting, load-sensitive grip, cold-to-warm tyre temperature, longitudinal/lateral weight transfer, aero drag and downforce, slope gravity, Ackermann steering, speed- and grip-limited lock, six-speed auto/manual gearbox, turbo boost spool, engine braking, traction control, ABS, drift-aware stability control, a bouncing rev limiter, handbrake lock, spring-damper body roll/pitch/heave, and slope-following body pitch.
-- **Special features** — launch control (hold handbrake + throttle at rest to build boost at 5,200 rpm), a finite NOS bottle with blue exhaust flames and HUD gauge, a drift score/combo meter, glowing brake discs, four-wheel skid marks, tyre smoke, wet spray, rain, lightning and wet-road reflections.
+- **Four-car JDM roster** — choose in the Garage: **SUPRA TURBO** (640 hp RWD, hoop wing, quad lamps), **SKYLINE R34 GT-R** (550 hp ATTESA AWD, touring wing, Bayside Blue), **RX-7 FD3S** (450 hp twin-rotor, 5-speed, swan wing, LED tail bar) and **NSX NA2 TYPE-R** (320 hp mid-engine V6, swan wing). Each car has its own mass, balance, centre of gravity, wheelbase, aero, gearbox, final drive, torque scale, brake bias, launch rpm, steering response, wheel colour, wing, tail-light signature, body scaling and default paint. The garage rebuilds the procedural model and updates physics when you switch cars. Paint swatches recolour any car; shared details include 10-spoke wheels, cross-drilled brake discs with fixed red calipers, twin exhausts, detailed interior with animated steering wheel, and impact deformation.
+- **Physics** — 120 Hz fixed-step four-wheel model, parameterised per car. 1,560 kg, 47:53 balance, 2.55 m wheelbase, Pacejka-style lateral curves with a 0.75 m tyre relaxation length, combined-slip friction limiting, load-sensitive grip, cold-to-warm tyre temperature, longitudinal/lateral weight transfer, aero drag and downforce, slope gravity, Ackermann steering, speed- and grip-limited lock, six-speed auto/manual gearbox, turbo boost spool, engine braking, traction control, ABS, drift-aware stability control, a bouncing rev limiter, handbrake lock, spring-damper body roll/pitch/heave, and slope-following body pitch.
+- **Special features** — launch control (hold handbrake + throttle at rest to build boost), a finite NOS bottle with blue exhaust flames and HUD gauge, an **anti-lag system** that holds turbo pressure off-throttle with popping exhaust flames and crackles, a drift score/combo meter, glowing brake discs, four-wheel skid marks, tyre smoke, wet spray, rain, lightning and wet-road reflections. The HUD speedometer shows LAUNCH / NOS / ANTI-LAG / CUT-OFF status live.
 - **Audio** — inline-six firing-order engine layer, high-RPM harmonics, intake, turbo spool, blow-off valve, limiter stutter, NOS/backfire details, speed-dependent road/curb/grass noise, wind, tyre squeal, rain, birds, convolution reverb, collision thumps and UI ticks.
 - **Bilingual interface** — English and Persian with live toggle, full RTL mirroring, translated menus, HUD, settings, garage, pause/results and dynamic strings; responsive desktop, phone portrait and a dedicated phone-landscape layout with touch controls.
+- **Adaptive performance** — an FPS governor lowers render scale step by step and drops bloom/extra effects if the GPU cannot hold ~42 fps; quality caps are tighter for laptop and mobile GPUs.
 
 ## Architecture
 
@@ -63,6 +64,7 @@ src/track/terrain.ts       Heightfield terrain, verges, Mount Fuji, tree species
 src/track/structures.ts    Lanterns, gantry, start lights, paddock, grandstand, torii, pagoda, ads, signs
 src/track/world.ts         World orchestration, lamp-light pooling, settings application
 src/vehicle/model.ts       Procedural SUPRA TURBO, materials, lights, damage, cabin, chassis dynamics
+src/cars.ts                Car roster: dynamics and visual tuning for Supra, R34, RX-7 and NSX
 src/vehicle/physics.ts     Four-wheel vehicle dynamics, drivetrain, features, barriers, telemetry
 src/fx/effects.ts          Smoke, dust, spray, sparks, rain, petals, nitrous flames, skid marks
 src/fx/postfx.ts           EffectComposer, bloom, output pass, custom grade shader
@@ -76,11 +78,11 @@ tools/                     Headless Playwright QA harnesses
 - `npx tsc --noEmit` and `npm run build` pass.
 - PWA offline test passes: manifest 200, service worker active and controlling, full reload while offline reaches the menu.
 - Steering test: positive right input moves the car screen-right.
-- Launch control holds 5,200 rpm at rest; release gives a clean launch (31.9 km/h after 1.4 s in the test).
+- Launch control holds 5,200 rpm at rest; release gives a clean launch (31.9 km/h after 1.4 s in the test). Anti-lag holds boost off-throttle and drives exhaust pops/flames.
 - NOS test: speed gain rose from 49.6 km/h to 81.1 km/h over the same interval, consuming the bottle; HUD bar updated to 69%.
 - Drift test: handbrake slide produced slip 1.06, an active drift meter and score.
-- Autopilot lap test on the new circuit completes consecutive laps (best 1:42.15) with lap counting and best-lap storage working.
-- 0–100 km/h measured at ≈4.4 s in the headless physics probe.
+- Autopilot lap test on the enlarged 1.87 km circuit completes a clean (0 damage) lap in 2:08.60 with lap counting and best-lap storage working.
+- 0–100 km/h measured at ≈4.45 s for the Supra; the switched R34 AWD test reached 100 km/h in 3.23 s and the RX-7 correctly uses its 5-speed gearbox.
 - Mobile test at 844×390 with `hasTouch` confirms compact landscape menu, visible touch controls, working GAS/NOS/DRIFT buttons, and a centred speedometer between the steering and pedal controls.
 
 ## Honest scope notes

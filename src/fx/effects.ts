@@ -576,12 +576,12 @@ export class Effects {
           0.32, 0.62, 1.0, 0.8, 0.2,
         );
       }
-    } else if (t.gear > 0 && t.throttle < 0.1 && t.rpm > 5200 && Math.random() < 0.09) {
+    } else if (t.gear > 0 && t.throttle < 0.15 && t.rpm > 4300 && Math.random() < (t.antiLagActive ? 0.34 : 0.07)) {
       const side = Math.random() > 0.5 ? 0.34 : -0.34;
       this.sparks.spawn(
         t.pos.x + fx * -2.36 + rx * side, t.pos.y + 0.33, t.pos.z + fz * -2.36 + rz * side,
         -fx * (2 + Math.random() * 2), 0.25 + Math.random() * 0.4, -fz * (2 + Math.random() * 2),
-        0.2, 0.3, 0.08, 0.9, 1.0, 0.45, 0.12, 0.9, -1.2,
+        t.antiLagActive ? 0.3 : 0.2, t.antiLagActive ? 0.5 : 0.3, 0.08, 0.9, 1.0, 0.42, 0.12, 0.9, -1.2,
       );
     }
 

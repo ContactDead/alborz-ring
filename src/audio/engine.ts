@@ -58,6 +58,10 @@ export class AudioEngine {
   private squealOsc!: OscillatorNode;
   private turboGain!: GainNode;
   private turboOsc!: OscillatorNode;
+  private growlGain!: GainNode;
+  private growlFilter!: BiquadFilterNode;
+  private growlOscA!: OscillatorNode;
+  private growlOscB!: OscillatorNode;
   private lastThrottle = 0;
   private lastRpm = 0;
   private rainGain!: GainNode;
@@ -140,6 +144,28 @@ export class AudioEngine {
     makeOsc('sawtooth', 1.5, 0.16, 9);
     makeOsc('sine', 2.0, 0.12);
     makeOsc('triangle', 0.25, 0.3);
+
+    // low exhaust growl layer (pre-shaper for a fatter, chestier rumble)
+    this.growlOscA = ctx.createOscillator();
+    this.growlOscA.type = 'sawtooth';
+    this.growlOscA.frequency.value = 40;
+    this.growlOscB = ctx.createOscillator();
+    this.growlOscB.type = 'square';
+    this.growlOscB.frequency.value = 20;
+    const growlShaper = ctx.createWaveShaper();
+    growlShaper.curve = makeDriveCurve(20);
+    growlShaper.oversample = '2x';
+    this.growlFilter = ctx.createBiquadFilter();
+    this.growlFilter.type = 'lowpass';
+    this.growlFilter.frequency.value = 210;
+    this.growlFilter.Q.value = 2.2;
+    this.growlGain = ctx.createGain();
+    this.growlGain.gain.value = 0;
+    this.growlOscA.connect(growlShaper);
+    this.growlOscB.connect(growlShaper);
+    growlShaper.connect(this.growlFilter).connect(this.growlGain).connect(this.enginePan);
+    this.growlOscA.start();
+    this.growlOscB.start();
 
     // high-rpm harmonic bite
     const hfOsc = ctx.createOscillator();
@@ -324,6 +350,10 @@ export class AudioEngine {
       this.oscs[i].frequency.setTargetAtTime(Math.max(20, firing * mult), now, 0.025);
     }
     this.oscs[5].frequency.setTargetAtTime(Math.max(40, firing * 2.0), now, 0.025);
+    this.growlOscA.frequency.setTargetAtTime(Math.max(18, firing * 0.5), now, 0.03);
+    this.growlOscB.frequency.setTargetAtTime(Math.max(10, firing * 0.25), now, 0.03);
+    this.growlFilter.frequency.setTargetAtTime(150 + load * 180 + rpm * 0.035, now, 0.04);
+    this.growlGain.gain.setTargetAtTime((0.12 + load * 0.2) * (0.55 + 0.45 * Math.min(1, rpm / 3000)) * shiftDip, now, 0.04);
 
     const vol = (0.16 + load * 0.2 + (rpm / 8000) * 0.12) * (0.55 + 0.45 * Math.min(1, rpm / 2500));
     this.engineGain.gain.setTargetAtTime(vol * shiftDip, now, 0.035);
@@ -365,9 +395,9 @@ export class AudioEngine {
 
     // exhaust crackles when lifting off at high rpm
     this.crackleTimer -= dt;
-    if (this.crackleTimer <= 0 && rpm > 5200 && load < 0.25) {
-      this.crackleTimer = 0.08 + Math.random() * 0.25;
-      this.crackle(0.35 + Math.random() * 0.4);
+    if (this.crackleTimer <= 0 && load < 0.25 && (t.antiLagActive || rpm > 5200)) {
+      this.crackleTimer = t.antiLagActive ? 0.045 + Math.random() * 0.08 : 0.08 + Math.random() * 0.25;
+      this.crackle((t.antiLagActive ? 0.55 : 0.35) + Math.random() * 0.4);
     }
     // distant ambient life
     this.birdTimer -= dt;

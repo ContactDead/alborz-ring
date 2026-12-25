@@ -95,18 +95,18 @@
             <div class="car-panel__head">
               <div>
                 <span class="car-panel__kicker" data-i18n="car.kicker">FEATURED MACHINE</span>
-                <h3>SUPRA <em>TURBO</em></h3>
+                <h3 id="car-panel-title">SUPRA <em>TURBO</em></h3>
               </div>
               <span class="car-panel__badge">JDM</span>
             </div>
             <div class="car-panel__specs">
-              <div><b>640</b><span data-i18n="car.hp">HP</span></div>
-              <div><b>780</b><span data-i18n="car.nm">NM</span></div>
-              <div><b>1,560</b><span data-i18n="car.kg">KG</span></div>
-              <div><b>4.4<small>s</small></b><span data-i18n="car.zero">0–100 KM/H</span></div>
+              <div><b id="car-panel-hp">640</b><span data-i18n="car.hp">HP</span></div>
+              <div><b id="car-panel-torque">780</b><span data-i18n="car.nm">NM</span></div>
+              <div><b id="car-panel-kg">1,560</b><span data-i18n="car.kg">KG</span></div>
+              <div><b id="car-panel-accel">4.4<small>s</small></b><span data-i18n="car.zero">0–100 KM/H</span></div>
             </div>
             <div class="car-panel__bar"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-            <div class="car-panel__foot"><span data-i18n="car.layout">3.0L INLINE-6 TWIN-TURBO · RWD · 6-SPEED</span><span class="live-dot" data-i18n="car.ready">READY</span></div>
+            <div class="car-panel__foot"><span id="car-panel-layout" data-i18n="car.layout">3.0L INLINE-6 TWIN-TURBO · RWD · 6-SPEED</span><span class="live-dot" data-i18n="car.ready">READY</span></div>
           </div>
         </div>
 
@@ -267,6 +267,7 @@
               <div class="toggle-row"><span><b data-i18n="settings.esp">Stability control</b><small data-i18n="settings.esp.desc">Gentle yaw correction for clean laps</small></span><button class="switch" data-toggle="esp"></button></div>
               <div class="toggle-row"><span><b data-i18n="settings.autohead">Auto headlights</b><small data-i18n="settings.autohead.desc">Switch on at dusk</small></span><button class="switch" data-toggle="autoHeadlights"></button></div>
               <div class="toggle-row"><span><b data-i18n="settings.launch">Launch control</b><small data-i18n="settings.launch.desc">Hold handbrake + throttle at a standstill</small></span><button class="switch" data-toggle="launchControl"></button></div>
+              <div class="toggle-row"><span><b data-i18n="settings.antilag">Anti-lag system</b><small data-i18n="settings.antilag.desc">Keeps turbo pressure and pops flames off-throttle</small></span><button class="switch" data-toggle="antiLag"></button></div>
             </div>
 
             <div class="set-group">
@@ -296,15 +297,21 @@
         <div class="modal__card garage-card">
           <button class="modal__close" data-close="garage" aria-label="Close">×</button>
           <span class="modal__eyebrow" data-i18n="garage.eyebrow">GARAGE / 01</span>
-          <h2>SUPRA <em>MK4 TURBO</em></h2>
-          <p class="garage-desc" data-i18n="garage.desc">A custom Toyota Supra-inspired MK4 Turbo built for the Hanami Run: a 3.0-litre inline-six twin-turbo, six-speed gearbox, high hoop wing, four round tail lamps and bronze wide-body wheels. Launch control, NOS and a chassis tuned for the Fuji switchbacks.</p>
+          <h2 id="garage-title">SUPRA <em>MK4 TURBO</em></h2>
+          <div class="garage-tabs" id="garage-tabs">
+            <button data-car="supra" class="is-active"><b>SUPRA</b><small>TURBO · RWD</small></button>
+            <button data-car="r34"><b>SKYLINE</b><small>R34 GT-R · AWD</small></button>
+            <button data-car="rx7"><b>RX-7</b><small>FD3S · RWD</small></button>
+            <button data-car="nsx"><b>NSX</b><small>NA2 TYPE-R · RWD</small></button>
+          </div>
+          <p class="garage-desc" id="garage-desc" data-i18n="garage.desc">A custom Toyota Supra-inspired MK4 Turbo built for the Hanami Run: a 3.0-litre inline-six twin-turbo, six-speed gearbox, high hoop wing, four round tail lamps and bronze wide-body wheels. Launch control, NOS and a chassis tuned for the Fuji switchbacks.</p>
           <div class="garage-stats">
-            <div><span data-i18n="garage.power">POWER</span><b>640 <small>hp</small></b><i style="--v:92%"></i></div>
-            <div><span data-i18n="garage.torque">TORQUE</span><b>780 <small>Nm</small></b><i style="--v:88%"></i></div>
-            <div><span data-i18n="garage.weight">WEIGHT</span><b>1,560 <small>kg</small></b><i style="--v:76%"></i></div>
-            <div><span data-i18n="garage.grip">GRIP</span><b>1.30 <small>g</small></b><i style="--v:88%"></i></div>
-            <div><span data-i18n="garage.balance">BALANCE</span><b>47:53</b><i style="--v:47%"></i></div>
-            <div><span data-i18n="garage.top">TOP SPEED</span><b>318 <small>km/h</small></b><i style="--v:90%"></i></div>
+            <div><span data-i18n="garage.power">POWER</span><b id="garage-power">640 <small>hp</small></b><i id="garage-power-bar" style="--v:92%"></i></div>
+            <div><span data-i18n="garage.torque">TORQUE</span><b id="garage-torque">780 <small>Nm</small></b><i id="garage-torque-bar" style="--v:88%"></i></div>
+            <div><span data-i18n="garage.weight">WEIGHT</span><b id="garage-weight">1,560 <small>kg</small></b><i id="garage-weight-bar" style="--v:76%"></i></div>
+            <div><span data-i18n="garage.grip">GRIP</span><b id="garage-grip">1.30 <small>g</small></b><i id="garage-grip-bar" style="--v:88%"></i></div>
+            <div><span data-i18n="garage.balance">BALANCE</span><b id="garage-balance">47:53</b><i id="garage-balance-bar" style="--v:47%"></i></div>
+            <div><span data-i18n="garage.top">TOP SPEED</span><b id="garage-top">318 <small>km/h</small></b><i id="garage-top-bar" style="--v:90%"></i></div>
           </div>
           <div class="garage-colors">
             <span data-i18n="settings.paint">Paint finish</span>
