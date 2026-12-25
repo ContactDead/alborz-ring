@@ -20,9 +20,9 @@ export interface TrackProjection {
   progress: number;
 }
 
-export const ROAD_HALF = 6.2;
-export const BARRIER_OFFSET = 7.55;
-export const SHOULDER = 1.1;
+export const ROAD_HALF = 8.0;
+export const BARRIER_OFFSET = 9.45;
+export const SHOULDER = 1.3;
 
 export class Track {
   readonly curve: THREE.CatmullRomCurve3;
@@ -65,8 +65,14 @@ export class Track {
       [-52, 6.5, -175],
       [-25, 4.0, -150],
     ];
+    // Scale the Fuji loop up into a wider, longer circuit (~1.9 km, ~43 m elevation range)
+    const SCALE_XZ = 1.28;
+    const CENTER_X = 160;
+    const SCALE_Y = 1.22;
+    const scaled = pts.map(([x, y, z]) => [CENTER_X + (x - CENTER_X) * SCALE_XZ, 2 + (y - 2) * SCALE_Y, z * SCALE_XZ] as [number, number, number]);
+    const startProbe = { x: CENTER_X + (10 - CENTER_X) * SCALE_XZ, z: 0 };
     this.curve = new THREE.CatmullRomCurve3(
-      pts.map((p) => new THREE.Vector3(p[0], p[1], p[2])),
+      scaled.map((p) => new THREE.Vector3(p[0], p[1], p[2])),
       true,
       'centripetal',
       0.5,
@@ -131,7 +137,7 @@ export class Track {
     let best = 0;
     let bestD = 1e9;
     this.samples.forEach((s, i) => {
-      const d = (s.pos.x - 10) ** 2 + (s.pos.z - 0) ** 2;
+      const d = (s.pos.x - startProbe.x) ** 2 + (s.pos.z - startProbe.z) ** 2;
       if (d < bestD) {
         bestD = d;
         best = i;

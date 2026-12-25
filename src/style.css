@@ -1980,6 +1980,59 @@ html[lang='fa'] .garage-colors > span {
   padding: 0;
 }
 
+
+.garage-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin: 2px 0 16px;
+}
+.garage-tabs button {
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.03);
+  text-align: start;
+  transition: border-color 0.2s, background 0.2s;
+}
+.garage-tabs button:hover {
+  border-color: rgba(255, 255, 255, 0.35);
+}
+.garage-tabs button b {
+  display: block;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 21px;
+  letter-spacing: 0.07em;
+  line-height: 1.05;
+}
+.garage-tabs button small {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--display);
+  font-weight: 600;
+  font-size: 9.5px;
+  letter-spacing: 0.14em;
+  color: var(--faint);
+  white-space: nowrap;
+}
+.garage-tabs button.is-active {
+  border-color: var(--accent);
+  background: linear-gradient(160deg, rgba(255, 90, 36, 0.2), rgba(255, 90, 36, 0.04));
+}
+.garage-tabs button.is-active small {
+  color: var(--accent-hot);
+}
+html[lang='fa'] .garage-tabs button b,
+html[lang='fa'] .garage-tabs button small {
+  font-family: var(--fa);
+  letter-spacing: 0;
+}
+@media (max-width: 640px) {
+  .garage-tabs {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
 /* ------------------------------------------------------------------ Touch */
 .touch {
   position: absolute;
