@@ -246,7 +246,7 @@ function buildMountains(): THREE.Group {
   const snow = new THREE.Color(0xdfe7f2);
   const snowShade = new THREE.Color(0x9fb0c8);
 
-  const makePeak = (radius: number, height: number, seed: number, snowline: number, radial = 26) => {
+  const makePeak = (radius: number, height: number, seed: number, snowline: number, radial = 26, calm = 0.2) => {
     const rand = mulberry32(seed);
     const geo = new THREE.ConeGeometry(radius, height, radial, 9, true);
     geo.translate(0, height / 2, 0);
@@ -259,7 +259,8 @@ function buildMountains(): THREE.Group {
       let z = p.getZ(i);
       const a = Math.atan2(z, x);
       const r = Math.hypot(x, z);
-      const radialN = 0.72 + fbm2(Math.cos(a) * 2.2 + phase, Math.sin(a) * 2.2 + phase + y * 0.003, 3) * 0.62;
+      const noiseR = fbm2(Math.cos(a) * 2.2 + phase, Math.sin(a) * 2.2 + phase + y * 0.003, 3);
+      const radialN = (1 - calm) * (0.72 + noiseR * 0.62) + calm * (0.95 + noiseR * 0.16);
       const yn = Math.min(1, Math.max(0, y / height));
       const ridge = 1 - Math.pow(yn, 1.45);
       x *= radialN;
@@ -284,16 +285,17 @@ function buildMountains(): THREE.Group {
     return geo;
   };
 
-  // Hero peak: Mount Damavand, snow-capped, to the north
-  const damavand = new THREE.Mesh(makePeak(520, 560, 77, 0.55, 40), mat);
-  damavand.position.set(150, -50, 2100);
-  group.add(damavand);
-  const shoulderPeak = new THREE.Mesh(makePeak(430, 300, 78, 0.72, 28), mat);
-  shoulderPeak.position.set(-470, -40, 1850);
+  // Hero peak: Mount Fuji, snow-capped, with its own slightly hazy material so the silhouette reads at sunset
+  const fujiMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, envMapIntensity: 0.5, fog: false, emissive: 0x1c1420, emissiveIntensity: 0.22 });
+  const fuji = new THREE.Mesh(makePeak(820, 760, 77, 0.5, 52, 0.8), fujiMat);
+  fuji.position.set(130, -55, 1950);
+  group.add(fuji);
+  const shoulderPeak = new THREE.Mesh(makePeak(430, 280, 78, 0.74, 28, 0.3), mat);
+  shoulderPeak.position.set(-520, -45, 1950);
   shoulderPeak.rotation.y = 1.1;
   group.add(shoulderPeak);
-  const shoulderPeak2 = new THREE.Mesh(makePeak(380, 260, 79, 0.7, 26), mat);
-  shoulderPeak2.position.set(700, -40, 1800);
+  const shoulderPeak2 = new THREE.Mesh(makePeak(380, 240, 79, 0.72, 26, 0.3), mat);
+  shoulderPeak2.position.set(820, -45, 1900);
   shoulderPeak2.rotation.y = 2.2;
   group.add(shoulderPeak2);
 
@@ -304,7 +306,7 @@ function buildMountains(): THREE.Group {
     const x = 150 + Math.cos(a) * dist;
     const z = -40 + Math.sin(a) * dist;
     // keep the northern view open for Damavand
-    if (z > 1100 && Math.abs(x - 120) < 760) continue;
+    if (z > 900 && Math.abs(x - 130) < 980) continue;
     const radius = 280 + rand() * 240;
     const height = 130 + rand() * 220;
     const peak = new THREE.Mesh(makePeak(radius, height, 500 + i, 0.66 + rand() * 0.12, 14 + Math.floor(rand() * 8)), mat);
@@ -375,6 +377,28 @@ function buildVegetation(track: Track, heightAt: (x: number, z: number) => numbe
   }
   const oakGeo = merge(oakParts);
 
+  // Sakura (cherry blossom) canopy geometry
+  const sakuraParts: THREE.BufferGeometry[] = [];
+  sakuraParts.push(colorize(new THREE.CylinderGeometry(0.2, 0.4, 3.0, 7).translate(0, 1.5, 0), new THREE.Color(0x3b2a22)));
+  const sakA = colorize(new THREE.CylinderGeometry(0.09, 0.17, 2.2, 5).translate(0, 1.1, 0), new THREE.Color(0x3b2a22));
+  sakA.rotateZ(0.82); sakA.translate(0.65, 2.55, 0.1);
+  const sakB = colorize(new THREE.CylinderGeometry(0.09, 0.16, 2.0, 5).translate(0, 1.0, 0), new THREE.Color(0x3b2a22));
+  sakB.rotateZ(-0.9); sakB.translate(-0.65, 2.45, -0.2);
+  sakuraParts.push(sakA, sakB);
+  const blossColors = [new THREE.Color(0xf3a6c4), new THREE.Color(0xffd4e4), new THREE.Color(0xe67fa5), new THREE.Color(0xffc0d8), new THREE.Color(0xf7b6cf)];
+  const blossoms: [number, number, number, number, number][] = [
+    [0, 4.5, 0, 2.35, 1.55], [1.9, 4.1, 0.3, 1.85, 1.3], [-1.8, 4.2, -0.3, 1.9, 1.35],
+    [0.5, 5.6, -0.6, 1.8, 1.25], [-0.7, 4.2, 1.45, 1.7, 1.2], [1.2, 4.7, -1.25, 1.6, 1.15],
+    [-1.0, 5.0, 0.9, 1.6, 1.1], [0.1, 3.7, -1.5, 1.5, 1.05], [2.3, 4.6, -0.7, 1.35, 1.0],
+  ];
+  blossoms.forEach(([x, y, z, sx, sy], i) => {
+    const b = new THREE.IcosahedronGeometry(1, 1);
+    b.scale(sx, sy, sx * (0.9 + (i % 3) * 0.07));
+    b.translate(x, y, z);
+    sakuraParts.push(colorize(b, blossColors[i % blossColors.length]));
+  });
+  const sakuraGeo = merge(sakuraParts);
+
   const treeMat = new THREE.MeshStandardMaterial({
     vertexColors: true,
     roughness: 0.94,
@@ -428,16 +452,58 @@ function buildVegetation(track: Track, heightAt: (x: number, z: number) => numbe
     group.add(inst);
   };
 
-  scatterTrees(pineGeo, 240, 0.78, 1.7, [0.95, 1.0, 0.92], true);
-  scatterTrees(cypressGeo, 140, 0.78, 1.55, [0.95, 1.0, 0.9], true);
-  scatterTrees(oakGeo, 180, 0.72, 1.42, [1.0, 0.98, 0.88], false);
+  scatterTrees(pineGeo, 175, 0.78, 1.7, [0.95, 1.0, 0.92], true);
+  scatterTrees(cypressGeo, 90, 0.78, 1.55, [0.95, 1.0, 0.9], true);
+  scatterTrees(oakGeo, 130, 0.72, 1.42, [1.0, 0.98, 0.88], false);
+
+  const dummy = new THREE.Object3D();
+  // Sakura groves hugging the circuit: a blossom corridor around the whole lap
+  const sakuraMat = new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 0.86,
+    metalness: 0,
+    envMapIntensity: 0.4,
+    emissive: 0x3a1420,
+    emissiveIntensity: 0.1,
+  });
+  const sakuraCount = 290;
+  const sakura = new THREE.InstancedMesh(sakuraGeo, sakuraMat, sakuraCount);
+  sakura.castShadow = true;
+  sakura.receiveShadow = true;
+  let sk = 0;
+  let skGuard = 0;
+  while (sk < sakuraCount && skGuard++ < 6000) {
+    const sind = Math.floor(rand() * track.count);
+    const s = track.samples[sind];
+    const prog = track.wrapDist(s.dist - track.startDist);
+    if (prog < 115 || prog > track.length - 95) continue;
+    const side = rand() > 0.5 ? 1 : -1;
+    const lat = side * (9.6 + rand() * rand() * 27);
+    const x = s.pos.x + s.right.x * lat + (rand() - 0.5) * 6;
+    const z = s.pos.z + s.right.z * lat + (rand() - 0.5) * 6;
+    if (track.nearestInfo(x, z).dist < 9.2) continue;
+    const h = heightAt(x, z);
+    if (h > 98) continue;
+    const sc = 0.78 + rand() * 0.62;
+    dummy.position.set(x, h - 0.16, z);
+    dummy.rotation.set(0, rand() * Math.PI * 2, (rand() - 0.5) * 0.05);
+    dummy.scale.set(sc, sc * (0.92 + rand() * 0.16), sc);
+    dummy.updateMatrix();
+    sakura.setMatrixAt(sk, dummy.matrix);
+    const tint = 0.92 + rand() * 0.16;
+    sakura.setColorAt(sk, new THREE.Color(tint, tint * 0.96, tint * 0.99));
+    sk++;
+  }
+  sakura.count = sk;
+  sakura.instanceMatrix.needsUpdate = true;
+  if (sakura.instanceColor) sakura.instanceColor.needsUpdate = true;
+  group.add(sakura);
 
   // Shrubs
   const shrubGeo = new THREE.IcosahedronGeometry(1, 1);
   shrubGeo.scale(1.2, 0.72, 1.2);
   const shrubMat = new THREE.MeshStandardMaterial({ color: 0x4f5632, roughness: 1, metalness: 0 });
   const shrubs = new THREE.InstancedMesh(shrubGeo, shrubMat, 460);
-  const dummy = new THREE.Object3D();
   let sp = 0;
   let sguard = 0;
   while (sp < 460 && sguard++ < 8000) {

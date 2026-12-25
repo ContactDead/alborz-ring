@@ -16,6 +16,7 @@ export interface Settings {
   abs: boolean;
   esp: boolean;
   autoHeadlights: boolean;
+  launchControl: boolean;
   master: number;
   engine: number;
   quality: Quality;
@@ -32,6 +33,7 @@ export interface DriveInput {
   brake: number;
   steer: number;
   handbrake: boolean;
+  nitro?: boolean;
   shiftUp: boolean;
   shiftDown: boolean;
 }
@@ -71,6 +73,9 @@ export interface Telemetry {
   engineLoad: number;
   grade: number;
   limiterActive: boolean;
+  nitro: number;
+  nitroActive: boolean;
+  launchActive: boolean;
   pos: { x: number; y: number; z: number };
   reversing: boolean;
   shiftFlash: number;
@@ -89,13 +94,14 @@ export const DEFAULT_SETTINGS: Settings = {
   abs: true,
   esp: true,
   autoHeadlights: true,
+  launchControl: true,
   master: 0.8,
   engine: 0.85,
   quality: 'high',
 };
 
 export const PAINTS: Record<PaintId, { name: string; hex: string; metalness: number; roughness: number }> = {
-  rosso: { name: 'Rosso Alborz', hex: '#bf1420', metalness: 0.72, roughness: 0.23 },
+  rosso: { name: 'Rosso Sakura', hex: '#bf1420', metalness: 0.72, roughness: 0.23 },
   giallo: { name: 'Giallo Sol', hex: '#d99a08', metalness: 0.68, roughness: 0.28 },
   blu: { name: 'Blu Notte', hex: '#0f3a75', metalness: 0.82, roughness: 0.22 },
   verde: { name: 'Verde Bosco', hex: '#0c4a33', metalness: 0.78, roughness: 0.24 },

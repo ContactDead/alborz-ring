@@ -44,16 +44,16 @@ function makeLandmarkTexture(): THREE.CanvasTexture {
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#f1efe8';
   ctx.font = '700 190px "Barlow Condensed", "Arial Narrow", sans-serif';
-  ctx.fillText('ALBORZ', 28, 118);
-  ctx.strokeStyle = '#ff5a24';
+  ctx.fillText('SAKURA', 24, 118);
+  ctx.strokeStyle = '#ff7fa6';
   ctx.lineWidth = 5;
-  ctx.strokeText('RING', 610, 190);
-  ctx.fillStyle = 'rgba(241,239,232,0.14)';
-  ctx.fillText('RING', 610, 190);
-  ctx.fillStyle = '#ff5a24';
-  ctx.font = '600 44px Vazirmatn, sans-serif';
+  ctx.strokeText('RING', 678, 190);
+  ctx.fillStyle = 'rgba(255,170,200,0.16)';
+  ctx.fillText('RING', 678, 190);
+  ctx.fillStyle = '#ff9abc';
+  ctx.font = '600 40px "Barlow Condensed", sans-serif';
   ctx.textAlign = 'right';
-  ctx.fillText('پیست البرز', 996, 220);
+  ctx.fillText('富士山 · JAPAN', 1004, 224);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
@@ -64,7 +64,7 @@ export function buildStructures(track: Track, heightAt: (x: number, z: number) =
   const group = new THREE.Group();
   group.name = 'structures';
   const steel = new THREE.MeshStandardMaterial({ color: 0x1c2024, metalness: 0.72, roughness: 0.4, envMapIntensity: 0.8 });
-  const darkSteel = new THREE.MeshStandardMaterial({ color: 0x0e1114, metalness: 0.65, roughness: 0.5 });
+  const darkSteel = new THREE.MeshStandardMaterial({ color: 0x241713, metalness: 0.45, roughness: 0.55 });
   const lightSteel = new THREE.MeshStandardMaterial({ color: 0x9aa1a8, metalness: 0.8, roughness: 0.34, envMapIntensity: 1 });
   const concreteCanvas = createConcreteTexture('#8b8982');
   concreteCanvas.repeat.set(3, 1.5);
@@ -99,13 +99,13 @@ export function buildStructures(track: Track, heightAt: (x: number, z: number) =
   const lampCount = Math.floor(track.length / lampSpacing);
   const poleGeo = new THREE.CylinderGeometry(0.085, 0.17, 9.3, 10);
   poleGeo.translate(0, 4.65, 0);
-  const armGeo = new THREE.BoxGeometry(2.75, 0.11, 0.13);
-  const headGeo = new THREE.BoxGeometry(0.98, 0.13, 0.36);
-  const lensGeo = new THREE.BoxGeometry(0.74, 0.045, 0.28);
+  const armGeo = new THREE.BoxGeometry(2.5, 0.11, 0.13);
+  const headGeo = new THREE.CylinderGeometry(0.26, 0.26, 0.08, 12);
+  const lensGeo = new THREE.CylinderGeometry(0.2, 0.23, 0.6, 12);
   const poles = new THREE.InstancedMesh(poleGeo, darkSteel, lampCount);
   const arms = new THREE.InstancedMesh(armGeo, darkSteel, lampCount);
   const heads = new THREE.InstancedMesh(headGeo, steel, lampCount);
-  const lensMat = new THREE.MeshStandardMaterial({ color: 0x3a3226, emissive: 0xffc98d, emissiveIntensity: 0.0, roughness: 0.3 });
+  const lensMat = new THREE.MeshStandardMaterial({ color: 0x6e2a1e, emissive: 0xffa35a, emissiveIntensity: 0.0, roughness: 0.05 });
   const lenses = new THREE.InstancedMesh(lensGeo, lensMat, lampCount);
   const lampSamples: { pos: THREE.Vector3; yaw: number; sign: number; baseY: number }[] = [];
   for (let i = 0; i < lampCount; i++) {
@@ -120,22 +120,22 @@ export function buildStructures(track: Track, heightAt: (x: number, z: number) =
     dummy.scale.set(1, 1, 1);
     dummy.updateMatrix();
     poles.setMatrixAt(i, dummy.matrix);
-    const armPos = base.clone().addScaledVector(s.right, -sign * 1.28).setY(base.y + 9.2);
+    const armPos = base.clone().addScaledVector(s.right, -sign * 1.2).setY(base.y + 9.25);
     dummy.position.copy(armPos);
-    dummy.rotation.set(0, s.yaw, sign * 0.08);
+    dummy.rotation.set(0, s.yaw, sign * 0.1);
     dummy.updateMatrix();
     arms.setMatrixAt(i, dummy.matrix);
-    const headPos = base.clone().addScaledVector(s.right, -sign * 2.5).setY(base.y + 9.14);
+    const headPos = base.clone().addScaledVector(s.right, -sign * 2.2).setY(base.y + 9.08);
     dummy.position.copy(headPos);
-    dummy.rotation.set(0, s.yaw, sign * 0.08);
+    dummy.rotation.set(0, s.yaw, 0);
     dummy.updateMatrix();
     heads.setMatrixAt(i, dummy.matrix);
-    const lensPos = base.clone().addScaledVector(s.right, -sign * 2.5).setY(base.y + 9.07);
+    const lensPos = base.clone().addScaledVector(s.right, -sign * 2.2).setY(base.y + 8.72);
     dummy.position.copy(lensPos);
-    dummy.rotation.set(0, s.yaw, sign * 0.08);
+    dummy.rotation.set(0, s.yaw, 0);
     dummy.updateMatrix();
     lenses.setMatrixAt(i, dummy.matrix);
-    lampPositions.push(new THREE.Vector3(lensPos.x, lensPos.y - 0.25, lensPos.z));
+    lampPositions.push(new THREE.Vector3(lensPos.x, lensPos.y - 0.1, lensPos.z));
   }
   poles.castShadow = true;
   poles.receiveShadow = true;
@@ -448,7 +448,7 @@ export function buildStructures(track: Track, heightAt: (x: number, z: number) =
   stand.add(standFront);
   // advertising ribbon on stand front
   const ribbonMat = new THREE.MeshStandardMaterial({
-    map: createBannerTexture('ALBORZ RING · RACE WEEK', 'هفته مسابقه البرز'),
+    map: createBannerTexture('SAKURA RING · HANAMI RUN', 'SAKURA CIRCUIT · JAPAN'),
     emissive: 0xffffff,
     emissiveIntensity: 0.06,
     roughness: 0.5,
@@ -459,6 +459,98 @@ export function buildStructures(track: Track, heightAt: (x: number, z: number) =
   ribbon.rotation.y = Math.PI / 2;
   stand.add(ribbon);
   group.add(stand);
+
+  // ---------------------------------------------------------------- Torii gates over the circuit
+  const toriiRed = new THREE.MeshStandardMaterial({ color: 0xc9271f, roughness: 0.42, metalness: 0.18, emissive: 0x260604, emissiveIntensity: 0.3 });
+  const toriiDark = new THREE.MeshStandardMaterial({ color: 0x111012, roughness: 0.48, metalness: 0.25 });
+  const mkBox = (w: number, h: number, d: number, mat: THREE.Material, x: number, y: number, z: number, parent: THREE.Object3D) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.position.set(x, y, z);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    parent.add(m);
+    return m;
+  };
+  for (const u of [0.2, 0.47, 0.735]) {
+    const s = track.sampleAtDistance(track.startDist + u * track.length);
+    const gate = new THREE.Group();
+    gate.position.copy(s.pos);
+    gate.rotation.y = s.yaw;
+    const halfW = 9.35;
+    for (const sx of [-1, 1]) {
+      const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.44, 7.3, 12), toriiRed);
+      pillar.position.set(sx * halfW, 3.65, 0);
+      pillar.castShadow = true;
+      gate.add(pillar);
+      mkBox(1.15, 0.5, 1.15, concrete, sx * halfW, 0.25, 0, gate);
+      const band = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.22, 12), toriiDark);
+      band.position.set(sx * halfW, 0.92, 0);
+      gate.add(band);
+      const tip = mkBox(2.5, 0.24, 0.98, toriiDark, sx * (halfW + 1.05), 8.06, 0, gate);
+      tip.rotation.z = sx * 0.17;
+      mkBox(0.26, 1.0, 0.34, toriiRed, sx * 2.9, 6.78, 0, gate);
+    }
+    mkBox(halfW * 2 + 2.7, 0.56, 0.82, toriiRed, 0, 7.54, 0, gate);
+    mkBox(halfW * 2 + 1.9, 0.24, 1.06, toriiDark, 0, 7.94, 0, gate);
+    mkBox(halfW * 2 + 1.25, 0.42, 0.52, toriiRed, 0, 6.16, 0, gate);
+    mkBox(1.55, 0.98, 0.32, toriiDark, 0, 6.92, 0, gate);
+    const plaque = new THREE.Mesh(new THREE.PlaneGeometry(1.25, 0.72), new THREE.MeshStandardMaterial({ map: createBannerTexture('SAKURA', 'RING'), roughness: 0.5, emissive: 0xffffff, emissiveIntensity: 0.25 }));
+    plaque.material.emissiveMap = (plaque.material as THREE.MeshStandardMaterial).map;
+    plaque.position.set(0, 6.92, -0.17);
+    plaque.rotation.y = Math.PI;
+    gate.add(plaque);
+    const plaque2 = plaque.clone();
+    plaque2.position.z = 0.17;
+    plaque2.rotation.y = 0;
+    gate.add(plaque2);
+    group.add(gate);
+  }
+
+  // ---------------------------------------------------------------- Five-storey pagoda on the western hill
+  {
+    const pagoda = new THREE.Group();
+    const px = -58;
+    const pz = 52;
+    pagoda.position.set(px, heightAt(px, pz) - 0.35, pz);
+    pagoda.rotation.y = 0.35;
+    const wood = new THREE.MeshStandardMaterial({ color: 0x4a1d17, roughness: 0.62, metalness: 0.08 });
+    const roofMat = new THREE.MeshStandardMaterial({ color: 0x22262c, roughness: 0.5, metalness: 0.3 });
+    const gold = new THREE.MeshStandardMaterial({ color: 0xd6a43b, roughness: 0.28, metalness: 0.85, emissive: 0x3a2605, emissiveIntensity: 0.35 });
+    const glow = new THREE.MeshStandardMaterial({ color: 0xffd9a0, emissive: 0xffb35c, emissiveIntensity: 1.4, roughness: 0.4 });
+    mkBox(12.6, 0.34, 12.6, concrete, 0, 0.17, 0, pagoda);
+    mkBox(10.2, 0.72, 10.2, concrete, 0, 0.68, 0, pagoda);
+    mkBox(7.4, 0.5, 2.2, concrete, 0, 0.3, 6.0, pagoda);
+    let yy = 1.04;
+    const widths = [6.0, 5.2, 4.4, 3.6, 2.8];
+    const tierH = 2.1;
+    widths.forEach((w, i) => {
+      mkBox(w, tierH, w, wood, 0, yy + tierH / 2, 0, pagoda);
+      for (const gx of [-w * 0.27, 0, w * 0.27]) {
+        mkBox(w * 0.15, 0.86, 0.06, glow, gx, yy + tierH * 0.52, w / 2 + 0.035, pagoda);
+        mkBox(w * 0.15, 0.86, 0.06, glow, gx, yy + tierH * 0.52, -w / 2 - 0.035, pagoda);
+      }
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(w * 1.12, 1.1, 4, 1), roofMat);
+      roof.rotation.y = Math.PI / 4;
+      roof.position.y = yy + tierH + 0.38;
+      roof.castShadow = true;
+      pagoda.add(roof);
+      mkBox(w * 1.04, 0.16, w * 1.04, toriiRed, 0, yy + tierH + 0.06, 0, pagoda);
+      yy += tierH + 0.92;
+    });
+    const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.17, 4.0, 10), gold);
+    spire.position.y = yy + 1.85;
+    pagoda.add(spire);
+    for (let k = 0; k < 3; k++) {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.42 - k * 0.08, 0.06, 8, 18), gold);
+      ring.rotation.x = Math.PI / 2;
+      ring.position.y = yy + 1.3 + k * 0.68;
+      pagoda.add(ring);
+    }
+    const jewel = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 10), gold);
+    jewel.position.y = yy + 3.95;
+    pagoda.add(jewel);
+    group.add(pagoda);
+  }
 
   // ---------------------------------------------------------------- Billboards
   const adMaterials: THREE.MeshStandardMaterial[] = [];
@@ -568,9 +660,9 @@ export function buildStructures(track: Track, heightAt: (x: number, z: number) =
   }
 
   // ---------------------------------------------------------------- Hillside landmark sign
-  const lmX = -118;
-  const lmZ = 372;
-  const lmY = heightAt(lmX, lmZ) + 21;
+  const lmX = 170;
+  const lmZ = 352;
+  const lmY = heightAt(lmX, lmZ) + 23;
   const lmMat = new THREE.MeshStandardMaterial({
     map: makeLandmarkTexture(),
     transparent: true,
@@ -582,13 +674,13 @@ export function buildStructures(track: Track, heightAt: (x: number, z: number) =
     emissiveIntensity: 0.035,
   });
   lmMat.emissiveMap = lmMat.map;
-  const landmark = new THREE.Mesh(new THREE.PlaneGeometry(74, 18.5), lmMat);
+  const landmark = new THREE.Mesh(new THREE.PlaneGeometry(80, 20), lmMat);
   landmark.position.set(lmX, lmY, lmZ);
-  landmark.rotation.y = Math.PI + 0.42;
+  landmark.rotation.y = Math.PI - 0.1;
   group.add(landmark);
   for (let i = 0; i < 7; i++) {
-    const px = lmX - 30 + i * 10;
-    const pz = lmZ - 14;
+    const px = lmX - 33 + i * 11;
+    const pz = lmZ - 15;
     const gy = heightAt(px, pz);
     const post = new THREE.Mesh(new THREE.BoxGeometry(0.5, lmY - gy + 3, 0.5), darkSteel);
     post.position.set(px, (lmY + gy) / 2 - 1.5, pz);
@@ -653,7 +745,7 @@ export function buildStructures(track: Track, heightAt: (x: number, z: number) =
   // ---------------------------------------------------------------- Utility: dynamic light state
   const setNight = (lightsOn: number, night: number) => {
     const on = THREE.MathUtils.clamp(lightsOn, 0, 1);
-    lensMat.emissiveIntensity = on * 5.0;
+    lensMat.emissiveIntensity = on * 3.3;
     haloMat.opacity = on * 0.95;
     poolMat.opacity = on * 0.62;
     windowMat.emissiveIntensity = 0.05 + on * 1.35 + night * 0.3;

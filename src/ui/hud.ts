@@ -1,6 +1,6 @@
 import type { Telemetry } from '../types';
 import { Track } from '../track/core';
-import { formatLapTime, t } from '../i18n';
+import { formatLapTime, getLang, t } from '../i18n';
 
 const $ = <T extends HTMLElement>(sel: string): T => document.querySelector(sel) as T;
 
@@ -17,6 +17,12 @@ export class HUD {
   private speedEl = $('#hud-speed');
   private rpmEl = $('#hud-rpm');
   private damageEl = $('#hud-damage');
+  private barNitro = $('#bar-nitro');
+  private nosRow = document.querySelector('.tele-row--nos') as HTMLElement;
+  private driftEl = $('#drift-meter');
+  private driftScoreEl = $('#drift-score');
+  private driftMultEl = $('#drift-mult');
+  private driftTimer = 0;
   private barThrottle = $('#bar-throttle');
   private barBrake = $('#bar-brake');
   private steerDot = $('#steer-dot');
@@ -118,6 +124,8 @@ export class HUD {
     this.gearEl.textContent = tel.gear < 0 ? 'R' : String(tel.gear);
     this.rpmEl.textContent = String(Math.round(tel.rpm / 10) * 10);
     this.damageEl.textContent = `${Math.round(tel.damage * 100)}%`;
+    if (this.barNitro) this.barNitro.style.width = `${Math.round(Math.min(1, tel.nitro) * 100)}%`;
+    this.nosRow?.classList.toggle('is-active', tel.nitroActive);
     this.barThrottle.style.width = `${Math.round(Math.min(1, tel.throttle) * 100)}%`;
     this.barBrake.style.width = `${Math.round(Math.min(1, tel.brake) * 100)}%`;
     this.steerDot.style.transform = `translateX(${(tel.steer * 36).toFixed(1)}px)`;
@@ -129,6 +137,17 @@ export class HUD {
     this.yaw = tel.yaw;
     this.drawSpeedo(tel);
     this.drawMinimap();
+  }
+
+  setDrift(score: number, combo: number, hot: boolean): void {
+    this.driftTimer = hot ? 1.1 : Math.max(0, this.driftTimer - 1 / 60);
+    const on = this.driftTimer > 0;
+    this.driftEl.classList.toggle('is-on', on);
+    this.driftEl.classList.toggle('is-hot', hot && combo > 2.2);
+    if (on) {
+      this.driftScoreEl.textContent = String(Math.round(score));
+      this.driftMultEl.textContent = `×${(1 + combo * 0.35).toFixed(1)}`;
+    }
   }
 
   setProgress(p: number): void {
@@ -301,9 +320,19 @@ export class HUD {
     c.moveTo(cx + 80, cy + 20);
     c.lineTo(cx + 216, cy + 20);
     c.stroke();
-    c.fillStyle = 'rgba(255,255,255,0.32)';
-    c.font = '600 10px "Barlow Condensed", sans-serif';
-    c.fillText('A L B O R Z   R I N G', cx, cy + 20);
+    const status = tel.launchActive ? t('hud.launch') : tel.nitroActive ? t('hud.nos') : tel.limiterActive || tel.limiterFlash > 0.3 ? t('hud.cutoff') : '';
+    if (status) {
+      c.fillStyle = tel.launchActive ? '#ffd15c' : tel.nitroActive ? '#72dcff' : '#ff4a3a';
+      c.shadowColor = c.fillStyle;
+      c.shadowBlur = 14;
+      c.font = `700 15px ${getLang() === 'fa' ? 'Vazirmatn' : '"Barlow Condensed"'}, sans-serif`;
+      c.fillText(status, cx, cy + 19);
+      c.shadowBlur = 0;
+    } else {
+      c.fillStyle = 'rgba(255,255,255,0.34)';
+      c.font = '600 10px "Barlow Condensed", sans-serif';
+      c.fillText('S A K U R A   R I N G', cx, cy + 20);
+    }
   }
 
   private drawMinimap(): void {
