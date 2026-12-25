@@ -25,6 +25,7 @@ import {
   type Weather,
 } from './types';
 import { CAR_SPEC } from './vehicle/physics';
+import { CARS, getCar, type CarId, type CarPreset } from './cars';
 
 const $ = <T extends HTMLElement>(sel: string): T => document.querySelector(sel) as T;
 const $$ = <T extends HTMLElement>(sel: string): T[] => Array.from(document.querySelectorAll(sel));
@@ -49,7 +50,7 @@ class Game {
   readonly scene = new THREE.Scene();
   readonly camera: THREE.PerspectiveCamera;
   readonly world: World;
-  readonly car: CarModel;
+  car: CarModel;
   readonly physics: VehiclePhysics;
   readonly effects: Effects;
   readonly post: PostFX;
@@ -113,6 +114,7 @@ class Game {
 
   // environment override for the Night Shift session
   private envBackup: { time: number; weather: Weather } | null = null;
+  private currentCarId: CarId = 'supra';
 
   // settings persistence
   private saveTimer = 0;
@@ -120,6 +122,8 @@ class Game {
   private toastTimer = 0;
   debugFreeze = false;
   debugNoRender = false;
+  private perfScale = 1;
+  private perfClock = 0;
 
   constructor(settings: Settings, renderer: THREE.WebGLRenderer) {
     this.settings = settings;
@@ -129,7 +133,9 @@ class Game {
 
     this.world = new World(this.scene, renderer);
     this.physics = new VehiclePhysics(this.world.track);
-    this.car = new CarModel();
+    this.currentCarId = getCar(settings.car).id;
+    this.physics.setCar(getCar(this.currentCarId));
+    this.car = new CarModel(getCar(this.currentCarId));
     this.scene.add(this.car.root);
     this.hud = new HUD(this.world.track);
     this.effects = new Effects(this.scene);
@@ -144,6 +150,69 @@ class Game {
     this.placeInPaddock();
     this.resize();
     window.addEventListener('resize', () => this.resize());
+  }
+
+  private carDescription(preset: CarPreset): string {
+    if (getLang() === 'fa') {
+      return `${preset.engine} · ${preset.layout}. ${preset.hp} اسب بخار، ${preset.torque} نیوتن‌متر، ${preset.weightKg} کیلوگرم. یک ساخت کاستوم جی‌دی‌ام برای مسیر هانامی کوه فوجی، با کنترل لانچ، نیتروژن و شاسی تنظیم‌شده برای پیچ‌های میان شکوفه‌ها.`;
+    }
+    return `${preset.engine} · ${preset.layout}. ${preset.hp} hp / ${preset.torque} Nm / ${preset.weightKg} kg. A custom JDM build tuned for the Hanami Run at Mount Fuji, with launch control, NOS and a chassis set up for the blossom-lined switchbacks.`;
+  }
+
+  updateCarUI(): void {
+    const preset = this.car?.preset ?? getCar(this.settings.car);
+    const title = `${preset.name} <em>${preset.model}</em>`;
+    const panelTitle = document.getElementById('car-panel-title');
+    if (panelTitle) panelTitle.innerHTML = title;
+    const gTitle = document.getElementById('garage-title');
+    if (gTitle) gTitle.innerHTML = title;
+    const gDesc = document.getElementById('garage-desc');
+    if (gDesc) gDesc.textContent = this.carDescription(preset);
+    const setText = (id: string, text: string) => { const el = document.getElementById(id); if (el) el.textContent = text; };
+    setText('car-panel-hp', preset.hp.toLocaleString('en-US'));
+    setText('car-panel-torque', preset.torque.toLocaleString('en-US'));
+    setText('car-panel-kg', preset.weightKg.toLocaleString('en-US'));
+    const accel = document.getElementById('car-panel-accel');
+    if (accel) accel.innerHTML = `${preset.zeroTo100}<small>s</small>`;
+    const layout = document.getElementById('car-panel-layout');
+    if (layout) layout.textContent = `${preset.layout}`;
+    const gPower = document.getElementById('garage-power');
+    if (gPower) gPower.innerHTML = `${preset.hp} <small>hp</small>`;
+    const gTorque = document.getElementById('garage-torque');
+    if (gTorque) gTorque.innerHTML = `${preset.torque} <small>Nm</small>`;
+    const gWeight = document.getElementById('garage-weight');
+    if (gWeight) gWeight.innerHTML = `${preset.weightKg.toLocaleString('en-US')} <small>kg</small>`;
+    const gGrip = document.getElementById('garage-grip');
+    if (gGrip) gGrip.innerHTML = `${preset.gripG} <small>g</small>`;
+    setText('garage-balance', preset.balance);
+    const gTop = document.getElementById('garage-top');
+    if (gTop) gTop.innerHTML = `${preset.topSpeed} <small>km/h</small>`;
+    const bar = (id: string, v: number) => { const el = document.getElementById(id); if (el) el.style.setProperty('--v', `${Math.round(Math.max(5, Math.min(100, v)))}%`); };
+    bar('garage-power-bar', (preset.hp / 660) * 100);
+    bar('garage-torque-bar', (preset.torque / 800) * 100);
+    bar('garage-weight-bar', 100 - ((preset.weightKg - 1100) / 600) * 40);
+    bar('garage-grip-bar', (parseFloat(preset.gripG) / 1.4) * 100);
+    bar('garage-balance-bar', parseFloat(preset.balance.split(':')[0]));
+    bar('garage-top-bar', (preset.topSpeed / 330) * 100);
+    $$('#garage-tabs button').forEach((b) => b.classList.toggle('is-active', b.dataset.car === preset.id));
+  }
+
+  setCar(id: CarId): void {
+    const preset = getCar(id);
+    if (preset.id === this.car.preset.id) return;
+    this.settings.car = preset.id;
+    this.settings.paint = preset.paint;
+    this.physics.setCar(preset);
+    this.physics.repair();
+    this.scene.remove(this.car.root);
+    this.car = new CarModel(preset);
+    this.scene.add(this.car.root);
+    this.currentCarId = preset.id;
+    this.lastTelemetry = this.physics.getTelemetry(0);
+    this.car.update(this.lastTelemetry, 0.016);
+    this.applySettings(true);
+    if (this.state === 'menu') this.placeInPaddock();
+    else this.car.setPaint(this.settings.paint);
   }
 
   private updateTrackStats(): void {
@@ -199,6 +268,7 @@ class Game {
     this.audio.setVolumes(this.settings.master, this.settings.engine, this.muteFlag);
     this.applyPixelRatio();
     this.syncSettingsUI();
+    this.updateCarUI();
     this.updateSessionLabels();
     if (persist) this.scheduleSave();
   }
@@ -208,8 +278,8 @@ class Game {
   }
 
   private applyPixelRatio(): void {
-    const cap = this.settings.quality === 'ultra' ? 1.6 : this.settings.quality === 'high' ? 1.25 : 1;
-    const dpr = Math.min(window.devicePixelRatio || 1, cap);
+    const cap = this.settings.quality === 'ultra' ? 1.5 : this.settings.quality === 'high' ? 1.2 : 0.95;
+    const dpr = Math.min(window.devicePixelRatio || 1, cap) * this.perfScale;
     this.renderer.setPixelRatio(dpr);
     this.resize();
   }
@@ -245,6 +315,7 @@ class Game {
     $('#btn-settings').addEventListener('click', () => this.openSettings(false));
     $('#btn-garage').addEventListener('click', () => this.openModal('garage'));
     $('#btn-garage-close').addEventListener('click', () => this.closeModal('garage'));
+    $$('#garage-tabs button').forEach((b) => b.addEventListener('click', () => { this.setCar(b.dataset.car as CarId); this.audio.uiTick('confirm'); }));
     $$('[data-close]').forEach((b) => b.addEventListener('click', () => this.closeModal(b.dataset.close!)));
     $('#btn-pause-settings').addEventListener('click', () => this.openSettings(true));
     $('#btn-resume').addEventListener('click', () => {
@@ -318,7 +389,7 @@ class Game {
     });
     $$('.switch').forEach((sw) => {
       sw.addEventListener('click', () => {
-        const key = sw.dataset.toggle as 'tc' | 'abs' | 'esp' | 'autoHeadlights' | 'launchControl';
+        const key = sw.dataset.toggle as 'tc' | 'abs' | 'esp' | 'autoHeadlights' | 'launchControl' | 'antiLag';
         (this.settings as any)[key] = !(this.settings as any)[key];
         this.applySettings(true);
         this.audio.uiTick('click');
@@ -337,6 +408,7 @@ class Game {
     $$('#quality-row button').forEach((b) => {
       b.addEventListener('click', () => {
         this.settings.quality = b.dataset.quality as Quality;
+        this.perfScale = 1;
         this.applySettings(true);
         this.renderer.shadowMap.needsUpdate = true;
       });
@@ -424,8 +496,10 @@ class Game {
     this.settings.lang = getLang() === 'en' ? 'fa' : 'en';
     setLang(this.settings.lang);
     this.syncSettingsUI();
+    this.updateCarUI();
     this.updateSessionLabels();
     this.updateTrackStats();
+    this.updateCarUI();
     this.scheduleSave();
     this.camInit = false;
     this.toast(t('toast.lang'));
@@ -1135,6 +1209,20 @@ class Game {
       this.fps = this.frames / this.fpsTimer;
       this.frames = 0;
       this.fpsTimer = 0;
+    }
+    // adaptive performance governor: step down render resolution (and bloom) if the GPU struggles
+    this.perfClock += dt;
+    if (this.perfClock > 2.2 && !this.debugFreeze && !this.debugNoRender) {
+      this.perfClock = 0;
+      if (this.fps < 42 && this.perfScale > 0.56) {
+        this.perfScale = Math.max(0.55, this.perfScale - 0.15);
+        this.applyPixelRatio();
+        if (this.perfScale < 0.82 && this.settings.quality !== 'medium') {
+          this.post.bloom.enabled = false;
+          this.effects.setQuality('medium');
+        }
+        this.toast(`AUTO QUALITY ${Math.round(this.perfScale * 100)}%`);
+      }
     }
     if (this.debugFreeze) return;
     this.tick(dt, this.elapsed);
